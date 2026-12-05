@@ -14,10 +14,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.11.1-22d3ee" alt="version" />
-  <img src="https://img.shields.io/badge/ArcMap-10.3%E2%80%9310.8-2b6cb0" alt="ArcMap 10.3-10.8" />
+  <img src="https://img.shields.io/badge/ArcMap-10.8-2b6cb0" alt="ArcMap 10.8" />
   <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512bd4" alt=".NET Framework 4.8" />
   <img src="https://img.shields.io/badge/runtime-Node%2024-339933" alt="Node 24" />
   <img src="https://img.shields.io/badge/engine-ArcPy%20%7C%20GDAL-34d399" alt="ArcPy / GDAL" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1"><b>下载安装包 v0.11.1（Windows x64）</b></a>
 </p>
 
 ---
