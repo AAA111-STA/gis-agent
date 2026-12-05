@@ -337,19 +337,27 @@ Use a capable cloud or relay model for multi-step GIS analysis, long context, to
 
 ### Local (Ollama, user-installed)
 
-Local models are optional and must be installed and started by the user. A small local model is suitable for simple Q&A, short explanations and lightweight single-step tasks. It is **not recommended as the primary model** for complex geoprocessing, long projects or multi-step verification; use a cloud or relay model for main tasks.
+Local models are optional and must be installed and started by the user. Any model already available in your local Ollama instance can be used — the model name must match what `ollama list` reports. A small local model is suitable for simple Q&A, short explanations and lightweight single-step tasks. It is **not recommended as the primary model** for complex geoprocessing, long projects or multi-step verification; use a cloud or relay model for main tasks.
 
 ```powershell
-ollama pull qwen3:4b
-ollama serve
+ollama list          # show installed models and their exact names/tags
+ollama serve         # keep the local service running
+ollama pull qwen3:8b # optional: pull a model you actually want to use
 ```
 
 | Field | Value |
 | --- | --- |
 | Protocol | `ollama-chat` |
-| Base URL | The address of your own local Ollama service |
-| Model | `qwen3:4b` |
-| Context window | `32768` |
+| Base URL | Your local Ollama service; default `http://127.0.0.1:11434` |
+| Model | Any name shown by `ollama list` (for example `qwen3:8b`, `llama3.1:8b`, `deepseek-r1:7b`, `gemma3:12b`) |
+| Context window | A value the model actually supports and your machine can hold (for example `8192`, `32768`); check with `ollama show <model>` |
+
+Choose the model by capability, not just parameter count:
+
+- Prefer models with tool/function calling and a context window of at least 16k–32k for multi-step GIS work.
+- Start with a modest context (8k–32k) to avoid memory exhaustion; raise it only when the model supports it and RAM allows.
+- Use `ollama show <model>` to inspect the model's context and parameters, and `ollama ps` to see what is currently loaded.
+- Send a simple request first; models with weak tool-use or short context may fail multi-step tasks even if they chat fluently.
 
 > Do not use `openai-completions` against Ollama. It cannot set the real context length, and Ollama may try to allocate the model's default oversized context and fail.
 
