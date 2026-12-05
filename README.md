@@ -5,92 +5,376 @@
 <h1 align="center">Monster Hero · GIS Agent</h1>
 
 <p align="center">
-  面向 ArcMap 的 AI 地理分析智能体：用自然语言描述目标，Agent 自主选择工具、执行地理处理、校验结果并加载到地图。
+  A host-native AI geospatial analyst that turns natural-language goals into real GIS processing, verified results, and map-ready outputs.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.11.1-22d3ee" alt="version" />
-  <img src="https://img.shields.io/badge/ArcMap-10.8-2b6cb0" alt="ArcMap 10.8" />
-  <img src="https://img.shields.io/badge/.NET-Framework%204.8-512bd4" alt=".NET Framework 4.8" />
+  <img src="https://img.shields.io/badge/ArcMap-10.3%E2%80%9310.8-2b6cb0" alt="ArcMap 10.3-10.8" />
+  <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512bd4" alt=".NET Framework 4.8" />
   <img src="https://img.shields.io/badge/runtime-Node%2024-339933" alt="Node 24" />
   <img src="https://img.shields.io/badge/engine-ArcPy%20%7C%20GDAL-34d399" alt="ArcPy / GDAL" />
 </p>
 
 ---
 
-## 它是什么
+## What it is
 
-Monster Hero GIS Agent 以原生插件形式嵌入 ArcMap，在聊天面板里接收自然语言任务，自主完成从意图解析到结果上图的全过程：
+Monster Hero GIS Agent is not a separate GIS application and not a chat window bolted onto a map. It runs **inside the GIS host** as a native add-in, reads the live project, layers, selection and data definitions, then plans and executes real geoprocessing through the host's own geoprocessing engine.
 
-- **自然语言驱动**：例如“把 7、8 类重分类为 6，并校验像元守恒”，Agent 自动生成工具调用方案。
-- **真实地理处理**：通过独立 ArcPy 子进程执行 `Reclassify`、缓冲、裁剪、空间连接、坡度、分区统计等工具，不占用 ArcMap UI 进程。
-- **结果语义校验**：执行后自动核对 CRS、尺寸、值域、有效像元数、面积与几何健康度；断言失败会触发定向修复，而不是“成功但结果错误”。
-- **任务状态机**：多步骤任务具备阶段、预算与无进展熔断，失败可回滚，避免反复空转。
-- **会话可观测**：输入/输出 token、缓存命中率、费用与会话账本均按模型上报的 usage 统计。
-
-## 架构
+A single request can cover the whole chain: understand the intent, inspect the data, choose tools, run them, verify the output, style it, and add it back to the map.
 
 ```text
-ArcMap 10.8（C# Add-in / ArcObjects）
-        │  JSON over stdio（initialize / prompt / events）
-DeepSeek Harness Runtime（Node 24，内置 GIS 工具与任务编排）
-        │  request.json / result.json
-ArcPy Worker（ArcGIS 10.8 Python 2.7）
-        └─ ArcPy / GDAL · dataset_quality 校验
+Natural-language goal
+        ↓
+Host context: project, layers, CRS, selection, data paths
+        ↓
+Agent loop: plan → call GIS tools → observe → repair → verify
+        ↓
+Real geoprocessing: ArcPy / GDAL / host GP scheduler
+        ↓
+Verified, styled, map-ready output + audit trail
 ```
 
-插件负责宿主接入、地图与图层上下文、模型设置和结果展示；运行时负责 Agent Loop、工具编排、上下文压缩与用量统计。
+### Core principles
 
-## 安装
+- **Native, not external.** The agent works on the open project and the active map, not on an exported copy.
+- **Real tools, real data.** It calls ArcPy, GDAL and the host geoprocessing framework; it does not fabricate results.
+- **Correctness is verified.** Tool success is not treated as task success. Outputs are checked against expected CRS, extent, values, counts and geometry.
+- **Everything is observable.** Every tool call, verification result, token count and cost is recorded and inspectable.
 
-1. 在仓库 **Releases** 中下载 `GISAgent-ArcMap-0.11.1-Windows-x64.zip`。
-2. 完全退出 ArcMap（包括后台进程）。
-3. 解压后运行 `Install-ArcMap.cmd`，安装器会校验 SHA256 并安装插件、运行时与栅格运行环境。
-4. 重新打开 ArcMap，在工具栏中打开 **Monster Hero** 面板。
+---
 
-**环境要求**：Windows 10/11 x64、ArcMap 10.8；栅格分析需要 Spatial Analyst 许可。
+## Supported hosts and availability
 
-> 安装包较大（约 410 MB），已放在 Releases 附件中，不进入 Git 仓库。
+| Host | Status |
+| --- | --- |
+| **ArcMap 10.8 / 10.8.1 / 10.8.2** | Production. Packaged in the current 0.11.1 Windows x64 installer. |
+| **ArcMap 10.3–10.7** | Build architecture and installer selection are ready. No packaged build is included yet; each version needs its own ArcObjects reference assemblies. |
+| **QGIS 3.40 LTR** | Source available in `platforms/qgis`, with native dock panel and Processing integration; packaged and validated separately from the main installer. |
+| **ArcGIS Pro 3.7** | Source available in `platforms/arcgis-pro`, with native dock pane and Pro geoprocessing integration; built with the Pro SDK and validated separately. |
 
-## 模型配置
+> Current release scope: **ArcMap 10.8 only**. The repository does not claim that 10.3–10.7 installers are already shipped.
 
-- **云端**：支持 OpenAI 兼容的 `openai-completions` 与 `openai-responses` 接口。
-- **本地**：支持 Ollama 原生协议。推荐 `qwen3:4b`，协议选择 `ollama-chat`，上下文窗口设为 `32768`；不要用 `openai-completions` 访问 Ollama，否则会按模型默认超大上下文加载并导致显存/内存分配失败。
+---
 
-## 已覆盖的分析能力
+## What the agent can do
 
-栅格：重分类（值/区间）、重投影、重采样、裁剪、掩膜提取、栅格计算、坡度、坡向、焦点统计、栅格转面/转点、分区统计。
+### 1. Understand and operate the host environment
 
-矢量：投影、缓冲、裁剪、相交、擦除、合并、联合、空间连接、融合、属性筛选、要素转点、近邻分析、几何检查与修复。
+- Read the current project, active map, layer list, layer data sources, spatial references and selection sets.
+- Resolve input paths, output folders and project directories automatically.
+- Recognize raster, shapefile, feature class, GeoPackage, File Geodatabase and file-based datasets supported by the host.
+- Attach project documents, tables and research files as task context.
+- Reference data in a message with `@` and attach files from the panel.
+- Add outputs to the active map and continue using them in later steps.
+- Work inside a named research project with saved project-to-directory associations.
 
-校验：CRS/尺寸/范围、值域与禁用值、像元守恒、有效像元数、要素数与面积、几何健康度，并提供反例用例确保断言真的会失败。
+### 2. Raster analysis
 
-## 开发
+- Reclassification by value, range or table.
+- Reprojection and resampling.
+- Clip and mask extraction.
+- Raster calculator and conditional expressions.
+- Slope, aspect and other DEM derivatives.
+- Focal statistics and neighborhood analysis.
+- Raster to polygon and raster to point.
+- Zonal statistics (mean, sum, min, max, etc.).
+- Raster statistics, valid-pixel counts and value distributions.
+- Batch processing across multiple rasters.
+- Automatic spatial analyst license checkout when `_sa` tools are required.
+
+### 3. Vector analysis
+
+- Projection and coordinate transformation.
+- Buffer and multiple-ring buffer workflows.
+- Clip, intersect, erase, union and merge.
+- Spatial join and attribute join.
+- Dissolve and aggregation.
+- Attribute filtering and query-based selection.
+- Feature to point and near analysis.
+- Geometry validation, repair and area/length calculation.
+- Layer-level data inspection before analysis.
+
+### 4. Data quality, safety and reproducibility
+
+- CRS, extent, cell size and dimension checks.
+- Value-domain and forbidden-value checks (for example, confirming old classes disappeared after reclassification).
+- Pixel-conservation checks for reclassification and resampling.
+- Valid-pixel count, feature count and area checks.
+- Geometry health checks (self-intersections, empty geometry, slivers).
+- Automatic backup before in-place modification, with restore from the result card.
+- Failure rollback instead of leaving half-written outputs.
+- Reusable verification cases, including negative cases that must fail.
+
+### 5. Cartography, styling and output
+
+- Add result layers to the current map automatically.
+- Apply color ramps and basic layer symbology.
+- Generate class-area ranking and composition charts.
+- Export figures and processing reports.
+- Keep result paths and source references visible in the conversation.
+- Use a scientific cartography skill for publication-oriented map presentation.
+
+### 6. Scientific analysis and visualization
+
+The built-in scientific chart workbench derives figures directly from project data:
+
+- Violin + box plots and grouped box plots.
+- Grouped means and bar charts.
+- Scatter plots with OLS regression line and 95% confidence band.
+- Correlation heatmaps.
+- Histograms with CDF.
+- Class-area ranking and stacked composition charts.
+- Exportable publication-style figure specifications (font, size, line width, axis and legend settings).
+
+### 7. Research document and file reading
+
+- Read PDF, DOCX, XLSX and plain-text/code files attached to a task.
+- Extract paragraphs and tables from Word documents.
+- Read worksheets from Excel workbooks.
+- Use document content as task context alongside GIS layers.
+
+### 8. Remote sensing and external data (through MCP)
+
+When a GEE-capable MCP server is enabled, the agent can:
+
+- Search Landsat, Sentinel-2, SRTM, MODIS and other Earth Engine datasets.
+- Filter by cloud cover, date and region of interest.
+- Build median composites and clip to the current study area.
+- Export imagery or DEM tiles into the project directory.
+- Verify downloaded rasters and add them to the map with styling.
+
+This capability requires a configured MCP server and the corresponding service credentials; it is not bundled as an offline dataset.
+
+### 9. Automation and extensibility
+
+- Multi-step, multi-tool workflows in a single conversation.
+- Batch jobs over directories.
+- Built-in skills for data quality, land-use transition, scientific cartography and GEE-to-ArcMap workflows.
+- MCP server lifecycle and tool discovery.
+- Host tools for files, search, time, arithmetic, web content and recoverable deletion.
+- Embedded terminal for scripts and external command-line agents.
+- Launch external CLIs such as Codex, Claude Code or Gemini CLI from the terminal workspace (their own accounts and permission models apply).
+- Export conversation transcripts and Markdown processing reports.
+- Analysis records and replay artifacts for later inspection.
+
+### 10. Agent experience and session management
+
+- Native dock panel with streaming responses and expandable tool records.
+- New task, history, rename, pin, archive, delete and move-to-project.
+- Conversation branching and restoration.
+- Multiple side chats in separate windows.
+- Attach and reference data without retyping paths.
+- Windows local speech input.
+- Outputs and sources panel for everything produced during a task.
+- Permission prompts for sensitive operations.
+- Adjustable model, context window and pricing settings.
+
+### 11. Model connectivity
+
+- OpenAI-compatible Chat Completions (`openai-completions`).
+- OpenAI Responses API (`openai-responses`).
+- Ollama native chat protocol (`ollama-chat`).
+- Local models for offline or privacy-sensitive work.
+- Model discovery and capability detection.
+- Image reading only when the selected model explicitly supports vision; text-only models are not pretended to see images.
+- API keys stored locally with Windows DPAPI and never written into the repository, build metadata or test reports.
+
+### 12. Observability and cost control
+
+- Input/output tokens reported by the model provider.
+- DeepSeek prompt cache hit tokens and cache hit rate.
+- Per-conversation ledger and cost estimate using user-configured prices.
+- Explicit "estimated" markers when the provider does not return exact usage.
+- Tool-call traces, verification outcomes and errors.
+- Markdown processing report export.
+- Replay records for post-task review.
+
+---
+
+## Not yet available / planned
+
+The following items are intentionally listed as **not shipped** so the capability boundary is clear:
+
+- **Packaged ArcMap 10.3–10.7 builds.** The version-selection architecture is complete, but only the 10.8 build is currently packaged.
+- **One unified cross-host installer.** ArcMap has a single-file installer; QGIS and ArcGIS Pro currently have separate source builds and packaging paths.
+- **3D / scene analysis** (ArcGlobe, ArcGIS Pro 3D scenes, viewshed in 3D).
+- **Network analysis** (routing, service areas, OD cost matrices).
+- **Temporal and space-time cube analysis.**
+- **LiDAR / point-cloud processing.**
+- **Deep-learning image segmentation, object detection and land-cover classification.**
+- **Built-in Google Earth Engine access without MCP configuration.**
+- **Advanced layout automation and map-book / atlas production.**
+- **Cloud sync, multi-user collaboration and team workspaces.**
+- **Linux and macOS hosts.**
+
+These are candidates for future releases, not current features.
+
+---
+
+## What makes it different
+
+### 1. Native host integration instead of a separate GIS app
+
+The agent runs inside ArcMap, QGIS or ArcGIS Pro and uses the live project, active map, selection and data definitions. Users do not export data to a separate tool, lose project context, or manually re-import results.
+
+### 2. Verification-first geoprocessing
+
+Most "AI + GIS" demos stop when a tool returns success. This agent treats that as only half the job. It asserts expected CRS, extent, value domain, pixel conservation, valid-pixel counts, feature counts, area and geometry health, then targets repairs at the failing check.
+
+### 3. Durable task state machine
+
+Long tasks have explicit stages, budgets and a no-progress circuit breaker. Failed steps can be rolled back. The agent does not loop forever or silently degrade into repeated no-op retries.
+
+### 4. Scientific-grade analytical output
+
+The chart layer is not a generic dashboard. It produces publication-oriented specifications: violin/box distributions, regression with confidence bands, correlation matrices, histograms with CDF, and exportable figure settings.
+
+### 5. One runtime, multiple GIS hosts
+
+The same agent runtime and JSONL protocol serve ArcMap, QGIS and ArcGIS Pro. Host-specific code stays thin: context, native tools and UI. The agent loop, model adaptation, skills, MCP and session logic are shared.
+
+### 6. Model-agnostic and local-first
+
+Cloud OpenAI-compatible endpoints, Responses API and local Ollama models are first-class. Capability detection prevents text-only models from pretending to read images. Sensitive data can stay on the local machine.
+
+### 7. Extensible by design
+
+Skills, MCP servers, host tools and an embedded terminal allow the agent to grow without changing the core loop. External command-line agents can be launched when a task needs capabilities beyond the built-in tools.
+
+### 8. Full observability and audit trail
+
+Token usage, cache hit rate, cost, tool calls, verification results, errors and generated files are all traceable. A task can be reviewed, exported as Markdown, or replayed later.
+
+### 9. Safety around real edits
+
+Before modifying existing data, the agent creates a backup and exposes restore. Verification failures trigger repair or rollback rather than leaving the project in an unknown state.
+
+---
+
+## Architecture
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│ GIS host                                                    │
+│ ArcMap (C# Add-in / ArcObjects)                             │
+│ QGIS (PyQGIS dock panel)                                    │
+│ ArcGIS Pro (C# Add-in / Pro SDK)                            │
+└───────────────┬─────────────────────────────────────────────┘
+                │ JSON over stdio
+                │ initialize / prompt / events / permissions
+┌───────────────▼─────────────────────────────────────────────┐
+│ Monster Hero Agent Runtime (Node 24)                        │
+│ agent loop · tool orchestration · skills · MCP · sessions   │
+│ context compression · usage accounting · model adapters     │
+└───────────────┬─────────────────────────────────────────────┘
+                │ request.json / result.json
+┌───────────────▼─────────────────────────────────────────────┐
+│ GIS execution layer                                         │
+│ ArcPy worker (ArcGIS Python)                                │
+│ GDAL / Rasterio worker                                      │
+│ Host geoprocessing scheduler (ArcGIS Pro / QGIS)            │
+└─────────────────────────────────────────────────────────────┘
+```
+
+The host owns the project, map and native GIS tools. The runtime owns the agent loop, model protocol, skills, MCP and context management. The execution layer runs real geoprocessing out of process, so long analyses do not block the host UI.
+
+---
+
+## Installation
+
+Installers are distributed separately and are **not committed to this repository**.
+
+For the current ArcMap 0.11.1 release:
+
+1. Obtain the `GISAgent-Setup-0.11.1.exe` package from the distribution channel.
+2. Close ArcMap completely, including background processes.
+3. Run the installer. It checks Windows, ArcMap version, disk space and the matching plugin build.
+4. Open ArcMap and choose **Monster Hero GIS Agent** from the top menu.
+
+**Requirements**
+
+- Windows 10 1809 or newer / Windows 11, 64-bit.
+- ArcMap 10.8 for the packaged build; 10.3–10.7 require their own builds.
+- Microsoft Edge WebView2 Runtime (installed automatically when missing).
+- Spatial Analyst license for raster tools that require it.
+
+The installer is per-user and does not require administrator rights.
+
+---
+
+## Model configuration
+
+### Cloud (OpenAI-compatible)
+
+| Field | Example |
+| --- | --- |
+| Protocol | `openai-completions` or `openai-responses` |
+| Base URL | `https://api.openai.com/v1` or a compatible gateway |
+| Model | Provider model identifier |
+| API key | Stored locally with DPAPI |
+
+### Local (Ollama)
 
 ```powershell
-# 构建 ArcMap 插件
+ollama pull qwen3:4b
+ollama serve
+```
+
+| Field | Value |
+| --- | --- |
+| Protocol | `ollama-chat` |
+| Base URL | `http://127.0.0.1:11434` |
+| Model | `qwen3:4b` |
+| Context window | `32768` |
+
+> Do not use `openai-completions` against Ollama. It cannot set the real context length, and Ollama may try to allocate the model's default oversized context and fail.
+
+---
+
+## Development
+
+```powershell
+# Build the ArcMap add-in for the detected Desktop version
 platforms\arcmap\build.ps1
 
-# 运行时测试
+# Build for a specific Desktop version
+platforms\arcmap\build.ps1 -DesktopVersion 10.8
+
+# Runtime tests
 node --test runtime\*.test.mjs
 
-# GIS 分析沙箱（需 ArcGIS 自带 Python 2.7）
-& 'D:\ruanjian\python27\ArcGIS10.8\python.exe' platforms\arcmap\sandbox\sandbox_test.py f:\temp\sandbox
+# GIS analysis sandbox (requires ArcGIS Python 2.7)
+& 'C:\Python27\ArcGIS10.8\python.exe' platforms\arcmap\sandbox\sandbox_test.py C:\temp\sandbox
 ```
 
-当前沙箱共 72 项断言全部通过，包含正向校验与“必须失败”的反例校验。
+The ArcMap build outputs to `out/versions/<version>/GisAgent.ArcMap.esriAddIn`. The installer and delivery scripts select the matching build for the installed Desktop version.
 
-## 版本 0.11.1
-
-- 指标：接入 DeepSeek 的 `prompt_cache_hit_tokens`，界面显示缓存命中率；输入/输出 token 使用 Harness 上报的 usage。
-- 安装器：修复 PowerShell 5.1 在超长 `node_modules` 路径下解包与清理失败的问题。
-- 安装包：`GISAgent-ArcMap-0.11.1-Windows-x64.zip`。
-
-## 目录结构
+### Repository layout
 
 ```text
-platforms/arcmap/        ArcMap 插件（C#）、ArcPy worker、校验器、沙箱与打包脚本
-runtime/                 DeepSeek Harness 运行时与 Monster Hero 插件/模型适配
-installer/               安装与运行时部署脚本
-docs/                    设计、发布说明与封面资源
+platforms/arcmap/       ArcMap add-in, ArcPy worker, validators, sandbox and packaging
+platforms/qgis/         QGIS plugin source and packaging
+platforms/arcgis-pro/   ArcGIS Pro add-in source and verification
+runtime/                Agent runtime, Monster Hero adapters, skills and host tools
+installer/              Runtime installation and uninstallation scripts
+packaging/setup/        Single-file Windows installer
+docs/                   User manual and release assets
+tests/                  Runtime contract and GIS smoke tests
 ```
+
+---
+
+## Version 0.11.1
+
+- **Version-matched ArcMap builds.** The build and installer architecture select the plugin build that matches the installed Desktop version; the current package contains the 10.8 build.
+- **DeepSeek cache metrics.** Prompt cache hit tokens and cache hit rate are shown in the conversation; input/output tokens use provider-reported usage.
+- **Installer robustness.** Fixed Windows PowerShell 5.1 failures when extracting or removing very long `node_modules` paths.
+- **Runtime stack.** Node 24.22.3, DeepSeek Harness kernel, isolated ArcPy worker and bundled raster environment.
+
+---
+
+## Third-party components
+
+The agent runtime is based on the pinned `deepseek-ai/deepseek-harness` source tree (MIT, commit `841f76d3`). It is referenced as a Git submodule and is not duplicated in this repository. Additional third-party notices are in [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md).
