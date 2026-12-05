@@ -5,7 +5,7 @@
 <h1 align="center">Monster Hero · GIS Agent</h1>
 
 <p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/GISAgent-User-Guide-0.11.1-zh.pdf">User guide (PDF, Chinese)</a>
 </p>
 
 <p align="center">
@@ -313,7 +313,7 @@ The installer is per-user and does not require administrator rights.
 
 **No model is included.** This project does not bundle a model, an inference service, an endpoint or an API key. You must configure your own cloud/relay service or install your own local model runtime.
 
-The addresses below are illustrative. In particular, `http://127.0.0.1:11434` is only the default local address of **Ollama on your own machine**. It does nothing unless you have installed Ollama and pulled a model locally; it is not a service provided by this project.
+The addresses below are illustrative. Configure the endpoint supplied by your own model service; nothing is preconfigured.
 
 ### Cloud or relay (recommended for real GIS work)
 
@@ -338,7 +338,7 @@ ollama serve
 | Field | Value |
 | --- | --- |
 | Protocol | `ollama-chat` |
-| Base URL | `http://127.0.0.1:11434` |
+| Base URL | The address of your own local Ollama service |
 | Model | `qwen3:4b` |
 | Context window | `32768` |
 

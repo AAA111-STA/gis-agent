@@ -5,7 +5,7 @@
 <h1 align="center">Monster Hero · GIS Agent</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="docs/GISAgent-User-Guide-0.11.1-zh.pdf">使用手册 PDF（含安装与模型配置）</a>
 </p>
 
 <p align="center">
@@ -313,7 +313,7 @@ Token 用量、缓存命中率、费用、工具调用、校验结果、错误�
 
 **本项目不内置模型。** 不附带模型、推理服务、接口地址或 API Key。你需要自行配置云端/中转站服务，或自行安装本地模型运行环境。
 
-下文地址均为示例。尤其是 `http://127.0.0.1:11434`，它只是**你本机 Ollama 的默认监听地址**；如果你没有安装 Ollama 并在本机拉取模型，这个地址不会提供任何服务，也不是本产品自带的接口。
+下文地址均为示例。请填写你自己模型服务提供的接口地址，软件不会预置任何服务。
 
 ### 云端或中转站（正式 GIS 任务推荐）
 
@@ -338,7 +338,7 @@ ollama serve
 | 字段 | 值 |
 | --- | --- |
 | 协议 | `ollama-chat` |
-| 接口地址 | `http://127.0.0.1:11434` |
+| 接口地址 | 你本机 Ollama 服务的实际地址 |
 | 模型 | `qwen3:4b` |
 | 上下文窗口 | `32768` |
 
