@@ -16,6 +16,8 @@ namespace GisAgent.ArcMap
         private static readonly string mcpPath = Path.Combine(Root, "ArcMap", "mcp.json");
         private static readonly string preferencesPath = Path.Combine(Root, "ArcMap", "preferences.json");
         private static readonly string weatherPath = Path.Combine(Root, "ArcMap", "weather-cache.json");
+        // geeviz 的 MCP 说明约 7 万字符，默认 32 KB 上限会拒绝连接；预留多语言余量。
+        private const int GeevizInstructionBytes = 262144;
 
         internal static JObject ReadPreferences() => Read(preferencesPath);
         internal static void SavePreferences(JObject value) => Save(preferencesPath, value);
@@ -101,6 +103,16 @@ namespace GisAgent.ArcMap
             {
                 var preset = DetectLocalGeevizPreset();
                 if (preset != null) servers.Add(preset);
+            }
+            else
+            {
+                // 旧配置可能没有指令上限；geeviz 的说明超过默认 32 KB，需要放宽后才能连接。
+                foreach (var geeviz in servers.OfType<JObject>()
+                    .Where(s => string.Equals((string)s["name"], "geeviz", StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (geeviz["maxInstructionBytes"] == null)
+                        geeviz["maxInstructionBytes"] = GeevizInstructionBytes;
+                }
             }
             return servers;
         }
@@ -202,6 +214,8 @@ namespace GisAgent.ArcMap
                 ["enabled"] = true,
                 // geeviz 首次加载要导入 earthengine 等依赖，留出足够但不过长的超时。
                 ["startupTimeoutMs"] = 20000,
+                // geeviz 返回的 MCP 说明约 7 万字符，默认 32 KB 上限会直接拒绝连接。
+                ["maxInstructionBytes"] = GeevizInstructionBytes,
             };
             if (!string.IsNullOrWhiteSpace(cwd)) preset["cwd"] = cwd;
             return preset;
