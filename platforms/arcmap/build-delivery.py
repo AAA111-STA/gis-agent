@@ -167,6 +167,11 @@ def main():
     (stage / 'gis-agent-runtime-install.json').write_text(json.dumps(ownership) + '\n', encoding='utf-8')
     delivery = platform / 'out' / ('GISAgent-ArcMap-' + VERSION + '-Windows-x64')
     delivery.mkdir(exist_ok=True)
+    # 旧版本可能留下已改名的交付物，发布目录只保留当前品牌文件。
+    for legacy in ('GISAgent-DeepSeek-Source.zip', 'DeepSeek内核迁移与验收.md'):
+        stale = delivery / legacy
+        if stale.exists():
+            stale.unlink()
     node = runtime / 'toolchain/node-v24.22.3-win-x64'
     runtime_archive=delivery / 'GISAgent-Runtime-win-x64.zip'
     if args.reuse_runtime_archive:
