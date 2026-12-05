@@ -37,8 +37,8 @@ namespace GisAgent.ArcMap
             sidebar.ConversationRequested += async id => {
                 if (busy)
                 {
-                    try { await OpenConversationWindow(ConversationStore.Read(id), true); }
-                    catch (Exception failure) { DisplayError(failure); }
+                    // 任务运行中切换对话会打断上下文；改为提示，不再静默弹出第二个窗口。
+                    status.Text = "当前任务仍在运行，请先停止或等待完成后再切换对话。";
                     return;
                 }
                 if (busy && !navigatingConversation) return; activeNavigationTarget = id; pendingConversation = id; sidebar.RefreshData(id); if (navigatingConversation) return;
@@ -51,11 +51,7 @@ namespace GisAgent.ArcMap
                 try {
                     if (busy)
                     {
-                        var next = ConversationStore.New(projectFile);
-                        if (group?.Project != null) { next["association"] = group.Project.DeepClone(); next["workProjectId"] = group.Project["id"]?.DeepClone(); }
-                        ConversationStore.Save(next, true);
-                        RefreshSidebar();
-                        await OpenConversationWindow(next, true);
+                        status.Text = "当前任务仍在运行，请先停止或等待完成后再新建任务。";
                         return;
                     }
                     await NewProjectConversation(group);
@@ -94,10 +90,16 @@ namespace GisAgent.ArcMap
             var expanded = sidebarOpen || !sidebarChoice && ClientSize.Width >= 680;
             var width = expanded ? Math.Min(260, Math.Max(190, ClientSize.Width - 20)) : 42;
             var reserved = expanded && ClientSize.Width >= 620 ? width : 42;
-            if (Padding.Left != reserved) Padding = new Padding(reserved, 0, 0, 0);
-            sidebarDismiss.SetBounds(0, 0, ClientSize.Width, ClientSize.Height); sidebarDismiss.Visible = expanded && ClientSize.Width < 620;
-            if (sidebarDismiss.Visible) sidebarDismiss.BringToFront();
-            sidebar.SetBounds(0, 0, width, ClientSize.Height); sidebar.Expanded = expanded; sidebar.BringToFront();
+            // 侧栏展开/收起会连续改动内边距和多个控件位置；批量布局避免中途多次重排造成卡顿。
+            SuspendLayout(); sidebar.SuspendLayout();
+            try
+            {
+                if (Padding.Left != reserved) Padding = new Padding(reserved, 0, 0, 0);
+                sidebarDismiss.SetBounds(0, 0, ClientSize.Width, ClientSize.Height); sidebarDismiss.Visible = expanded && ClientSize.Width < 620;
+                if (sidebarDismiss.Visible) sidebarDismiss.BringToFront();
+                sidebar.SetBounds(0, 0, width, ClientSize.Height); sidebar.Expanded = expanded; sidebar.BringToFront();
+            }
+            finally { sidebar.ResumeLayout(false); ResumeLayout(true); }
             PositionWelcome();
         }
         private void CloseSidebarOnNarrow() { if (ClientSize.Width < 620) { sidebarChoice = true; sidebarOpen = false; LayoutSidebar(); } }

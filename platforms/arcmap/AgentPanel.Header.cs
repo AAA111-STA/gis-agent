@@ -161,7 +161,6 @@ namespace GisAgent.ArcMap
             copyItem("复制为 Markdown", () => { var value = read(); return "# " + (string)value["title"] + Environment.NewLine + Environment.NewLine + ConversationText(value); });
             copyItem("复制工作目录", () => { if (isCurrent()) return WorkspaceRoot(); var value = read(); var root = (string)value["association"]?["researchRoot"]; if (!string.IsNullOrEmpty(root)) return root;
                 var file = (string)value["projectFile"]; return !string.IsNullOrEmpty(file) ? Path.GetDirectoryName(file) : Path.Combine(AgentSettings.Root, "ArcMap", "workspace"); });
-            add("在新窗口中打开", () => OpenConversationWindow(read()));
             add((bool?)target["archived"] == true ? "取消归档" : "归档", async () => { var value = read(); value["archived"] = (bool?)value["archived"] != true; save(value); if (isCurrent() && (bool?)value["archived"] == true) await NewTask(); });
             add("删除…", async () => {
                 if (MessageBox.Show(this, "删除这条聊天记录？科研文件和地图数据会保留。原始智能体会话文件保留。", "删除对话", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
@@ -313,17 +312,13 @@ namespace GisAgent.ArcMap
         }
         private async Task OpenConversationWindow(JObject selected, bool parallel = false, string initialPrompt = null)
         {
-            SaveConversation(); var saved = (JObject)selected.DeepClone(); var same = (string)saved["id"] == (string)conversation["id"];
+            SaveConversation(); var saved = (JObject)selected.DeepClone();
             var window = new Form { Text = (string)saved["title"], ClientSize = new Size(410, 760), MinimumSize = new Size(280, 480), ShowInTaskbar = true, StartPosition = parallel ? FormStartPosition.WindowsDefaultLocation : FormStartPosition.CenterParent };
             var panel = new AgentPanel(hostApplication, gis == null) { Dock = DockStyle.Fill }; window.Controls.Add(panel);
             if (!parallel) Enabled = false;
             window.FormClosing += (_, e) => { if (panel.busy) { e.Cancel = true; MessageBox.Show(window, "请先停止当前任务，再关闭窗口。", "任务运行中"); } };
-            window.FormClosed += async (_, e) => {
-                if (!parallel) Enabled = true;
-                RefreshSidebar();
-                try { if (!parallel && same && File.Exists(Path.Combine(ConversationStore.DirectoryPath, (string)saved["id"] + ".json"))) await RestoreConversation(ConversationStore.Read((string)saved["id"])); }
-                catch (Exception error) { DisplayError(error); }
-            };
+            // 关闭子窗口只刷新列表，不再把主面板回滚到打开窗口时的旧快照，避免“关掉窗口却退回旧对话”。
+            window.FormClosed += (_, e) => { if (!parallel) Enabled = true; RefreshSidebar(); };
             sideChats.Add(window); window.FormClosed += (_, e) => sideChats.Remove(window); window.Show(this); await panel.RestoreConversation(saved);
             if (!string.IsNullOrWhiteSpace(initialPrompt))
             {

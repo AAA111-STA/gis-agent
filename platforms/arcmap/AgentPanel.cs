@@ -109,6 +109,7 @@ namespace GisAgent.ArcMap
                 gis.MapSelectionChanged += ctx => Post(() => UpdateLiveMapContext(ctx));
             }
             Name = "GisAgentChatPanel";
+            DoubleBuffered = true; // 侧栏伸缩和面板切换会引发整块重绘，双缓冲减少闪烁和卡顿感。
             AutoScaleMode = AutoScaleMode.Font;
             Font = new Font(SystemFonts.MessageBoxFont.FontFamily, 10);
             Size = new Size(355, 650);
@@ -1029,7 +1030,7 @@ namespace GisAgent.ArcMap
                         if ((bool?)message["success"] == false && (bool?)message["aborted"] != true && !string.IsNullOrEmpty((string)message["error"]))
                             status.Text = "上下文压缩未完成：" + (string)message["error"];
                         transcript.SetTurnStatus("正在思考…"); break;
-                    case "error": FlushStreamText(); DisplayError(new InvalidOperationException((string)message["message"])); break;
+                    case "error": FlushStreamText(); DisplayError(new InvalidOperationException(ReadableRuntimeError((string)message["message"]))); break;
                     case "run_end":
                         FlushStreamText(); ResetStreamFlush();
                         turnOutcome = new JObject { ["success"] = (bool?)message["success"] == true, ["aborted"] = (bool?)message["aborted"] == true };
@@ -1253,6 +1254,27 @@ namespace GisAgent.ArcMap
             if (state.Started) { Append("错误", error.Message); transcript.ScrollToBottom(); }
         }
 
+        /// <summary>
+        /// 内核切换模型前会用原模型压缩历史；原模型服务不可用时只返回英文混合提示。
+        /// 这里转成可操作的中文说明，避免用户看到 Cannot switch to ... 无法判断怎么处理。
+        /// </summary>
+        /// <param name="message">运行时返回的原始错误文案。</param>
+        /// <returns>面向用户的中文错误说明；非切换失败的错误原样返回。</returns>
+        private static string ReadableRuntimeError(string message)
+        {
+            if (string.IsNullOrEmpty(message) || message.IndexOf("context compaction failed", StringComparison.OrdinalIgnoreCase) < 0) return message;
+            const string startMarker = "Cannot switch to ";
+            const string endMarker = ": context compaction failed";
+            var start = message.IndexOf(startMarker, StringComparison.OrdinalIgnoreCase);
+            var end = message.IndexOf(endMarker, StringComparison.OrdinalIgnoreCase);
+            var modelName = start >= 0 && end > start
+                ? message.Substring(start + startMarker.Length, end - start - startMarker.Length).Trim()
+                : "";
+            var target = string.IsNullOrEmpty(modelName) ? "所选模型" : "模型 " + modelName;
+            return "切换到" + target + "失败：需要先用原模型压缩当前对话历史，但原模型服务不可用。"
+                + "请检查原模型的地址、模型 ID 或凭据后重试，或先新建对话再切换模型。";
+        }
+
         private void Append(string label, string text)
         {
             AppendLabel(label);
@@ -1293,46 +1315,81 @@ namespace GisAgent.ArcMap
                 SetBusy(true, "正在恢复对话…");
                 try
                 {
-                    var sessionFile = (string)saved["agentSession"]?["file"];
-                    if ((saved["messages"] as JArray)?.Count > 0 && (string.IsNullOrEmpty(sessionFile) || !File.Exists(sessionFile))) throw new FileNotFoundException("此记录缺少智能体会话文件，无法恢复智能体上下文。");
+                    var sessionFile = (string)ConversationStore.SessionInfo(saved)?["file"];
+                    // 旧记录可能没有会话文件；仍允许查看并用最近消息重建上下文，不再直接拒绝恢复。
+                    var rebuiltContext = (saved["messages"] as JArray)?.Count > 0 && (string.IsNullOrEmpty(sessionFile) || !File.Exists(sessionFile));
                     var linked = saved["association"] as JObject ?? association; var root = (string)linked["researchRoot"];
                     if (!string.IsNullOrEmpty(root) && !string.Equals(root, (string)association["researchRoot"], StringComparison.OrdinalIgnoreCase) && !ConfirmProjectTrust(root)) return;
                     var running = runtime?.Running == true; conversation = saved; association = (JObject)linked.DeepClone();
-                    await EnsureRuntime(); if (running) await InitializeRuntime();
                     await SwitchToUi();
-                    transcript.BeginUpdate(); transcript.Clear(); streamingReply.Clear();
-                    foreach (var message in saved["messages"].OfType<JObject>())
-                    {
-                        if ((string)message["kind"] == "tool")
-                        {
-                            var call = (string)message["callId"];
-                            transcript.StartTool(call, GisToolLabel((string)message["name"]), message["arguments"] as JObject ?? new JObject(), (string)message["name"]);
-                            if (message["result"] != null) transcript.FinishTool(call, (bool?)message["isError"] == true, message["result"]);
-                            continue;
-                        }
-                        if ((string)message["kind"] == "plan") { transcript.UpdatePlan((JObject)message["value"]); continue; }
-                        if ((string)message["kind"] == "metrics") { transcript.AppendMetrics((JObject)message["value"]); latestContext = message["value"]?["context"] as JObject; continue; }
-                        if ((string)message["kind"] == "turn_end") { transcript.FinishTurn(message["value"] as JObject); continue; }
-                        if ((string)message["kind"] == "progress") { if (!InternalProgress((string)message["text"])) transcript.AppendProgress((string)message["text"]); continue; }
-                        var userMessage = (string)message["role"] == "你" || (string)message["role"] == "user";
-                        if (userMessage) transcript.FinishTurn();
-                        AppendLabel((string)message["role"]);
-                        AppendText((string)message["text"]);
-                        if (userMessage) transcript.BeginTurn(true);
-                    }
-                    transcript.FinishTurn();
+                    RenderSavedMessages(saved, HistoryPageSize);
                     attachments.Clear();
                     contextReferences.Clear();
                     foreach (var reference in saved["contextReferences"] as JArray ?? new JArray()) contextReferences.Add(reference.DeepClone());
                     attachments.AddRange((saved["references"] as JArray ?? new JArray()).Values<string>()
                         .Where(path => File.Exists(path) || Directory.Exists(path)));
                     transcript.SetBookmarks((saved["bookmarks"] as JArray ?? new JArray()).Values<int>());
-                    RefreshContextLabel(); LayoutConversation((saved["messages"] as JArray)?.Count > 0);
-                    status.Text = string.Equals((string)saved["projectFile"], projectFile, StringComparison.OrdinalIgnoreCase)
-                        ? "已恢复对话与智能体上下文" : "已恢复历史对话；后续操作使用当前打开的工程";
+                    RefreshContextLabel();
+                    // 先渲染历史内容，再启动/初始化运行时：首次点击会拉起 Node 进程，耗时较长，避免让用户对着空面板等待。
+                    try { await EnsureRuntime(); if (running) await InitializeRuntime(); }
+                    catch (Exception runtimeError)
+                    {
+                        var failedRuntime = runtime; runtime = null; failedRuntime?.Dispose();
+                        DisplayError(runtimeError);
+                        status.Text = "历史对话已显示，但智能体上下文初始化失败，暂时无法继续提问，请稍后重试。";
+                        return;
+                    }
+                    status.Text = rebuiltContext ? "已恢复历史对话；智能体上下文将根据最近消息重建"
+                        : string.Equals((string)saved["projectFile"], projectFile, StringComparison.OrdinalIgnoreCase)
+                            ? "已恢复对话与智能体上下文" : "已恢复历史对话；后续操作使用当前打开的工程";
                 }
                 catch (Exception error) { await SwitchToUi(); conversation = previousConversation; association = previousAssociation; var previousRuntime = runtime; runtime = null; previousRuntime?.Dispose(); DisplayError(error); }
                 finally { await SwitchToUi(); transcript.EndUpdate(); SetBusy(false); }
+        }
+
+        // 恢复历史时每页渲染的消息条数；每条消息都会创建一个富文本框，条数过多会明显卡顿。
+        private const int HistoryPageSize = 20;
+        // 点击“显示更早”时一次多渲染的条数，避免长对话需要反复点击。
+        private const int HistoryRevealStep = 60;
+
+        /// <summary>
+        /// 把对话记录渲染到面板，只画最近 <paramref name="limit"/> 条；更早的内容可通过顶部入口继续展开。
+        /// </summary>
+        /// <param name="saved">包含完整 messages 的对话记录。</param>
+        /// <param name="limit">本次最多渲染的消息条数。</param>
+        private void RenderSavedMessages(JObject saved, int limit)
+        {
+            var all = saved["messages"] as JArray ?? new JArray();
+            var start = Math.Max(0, all.Count - limit);
+            transcript.BeginUpdate(); transcript.Clear(); streamingReply.Clear();
+            if (start > 0)
+                transcript.ShowEarlierHint(start, () =>
+                {
+                    // 重新渲染更大的一页，而不是向上插入控件，保证消息序号与导航定位始终一致。
+                    RenderSavedMessages(saved, Math.Min(all.Count, limit + HistoryRevealStep));
+                });
+            foreach (var message in all.Skip(start).OfType<JObject>())
+            {
+                if ((string)message["kind"] == "tool")
+                {
+                    var call = (string)message["callId"];
+                    transcript.StartTool(call, GisToolLabel((string)message["name"]), message["arguments"] as JObject ?? new JObject(), (string)message["name"]);
+                    if (message["result"] != null) transcript.FinishTool(call, (bool?)message["isError"] == true, message["result"]);
+                    continue;
+                }
+                if ((string)message["kind"] == "plan") { if (message["value"] is JObject planValue) transcript.UpdatePlan(planValue); continue; }
+                if ((string)message["kind"] == "metrics") { if (message["value"] is JObject metricsValue) { transcript.AppendMetrics(metricsValue); latestContext = metricsValue["context"] as JObject; } continue; }
+                if ((string)message["kind"] == "turn_end") { transcript.FinishTurn(message["value"] as JObject); continue; }
+                if ((string)message["kind"] == "progress") { if (!InternalProgress((string)message["text"])) transcript.AppendProgress((string)message["text"]); continue; }
+                var userMessage = (string)message["role"] == "你" || (string)message["role"] == "user";
+                if (userMessage) transcript.FinishTurn();
+                AppendLabel((string)message["role"]);
+                AppendText((string)message["text"]);
+                if (userMessage) transcript.BeginTurn(true);
+            }
+            transcript.FinishTurn();
+            transcript.EndUpdate();
+            LayoutConversation(all.Count > 0);
         }
 
         private void AppendLabel(string label) => AppendText(label + Environment.NewLine, true);

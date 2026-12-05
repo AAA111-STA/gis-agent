@@ -33,6 +33,24 @@ namespace GisAgent.ArcMap
         [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SetRedraw(IntPtr window, int message, IntPtr wparam, IntPtr lparam);
         internal void BeginUpdate() { if (updateDepth++ != 0) return; flow.SuspendLayout(); if (flow.IsHandleCreated) SetRedraw(flow.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero); }
         internal void EndUpdate() { if (updateDepth == 0 || --updateDepth != 0) return; flow.ResumeLayout(false); Reflow(); if (flow.IsHandleCreated) SetRedraw(flow.Handle, 0x000B, new IntPtr(1), IntPtr.Zero); flow.Invalidate(true); }
+
+        /// <summary>
+        /// 在历史记录顶部放置“显示更早消息”的入口。
+        /// 长对话一次性创建全部消息控件会明显卡顿，因此默认只渲染最近一段，按需向前加载。
+        /// </summary>
+        /// <param name="hiddenCount">尚未显示的消息条数。</param>
+        /// <param name="showEarlier">点击后重新渲染更多消息的回调。</param>
+        internal void ShowEarlierHint(int hiddenCount, Action showEarlier)
+        {
+            var link = new LinkLabel
+            {
+                Text = "显示更早的 " + hiddenCount + " 条消息", AutoSize = false, Height = Font.Height + 18,
+                Margin = new Padding(0, 4, 0, 8), TextAlign = ContentAlignment.MiddleCenter,
+                LinkBehavior = LinkBehavior.HoverUnderline, TabStop = true, Tag = "earlier",
+            };
+            link.LinkClicked += (_, args) => showEarlier?.Invoke();
+            flow.Controls.Add(link);
+        }
         private bool metricsVisible = true;
         private bool colorfulWidgets = true;
         private readonly List<ConversationAnchor> anchors = new List<ConversationAnchor>();
@@ -582,7 +600,11 @@ namespace GisAgent.ArcMap
                     linkSpans.Clear();
                     linkSpans.AddRange(rendered.Links);
                     content.Text = rendered.Text; content.SelectAll(); content.SelectionFont = Font; content.SelectionColor = content.ForeColor; content.SelectionBackColor = content.BackColor;
-                    foreach (var run in rendered.Runs) {
+                    // 纯文本消息只有一个无样式片段时无需逐段设置字体，省掉大量富文本框格式化调用。
+                    var plain = rendered.Runs.Count == 1 && rendered.Runs[0].Start == 0 && rendered.Runs[0].Length == rendered.Text.Length
+                        && !rendered.Runs[0].Bold && !rendered.Runs[0].Code && !rendered.Runs[0].Link
+                        && rendered.Runs[0].ForeColor.IsEmpty && rendered.Runs[0].BackColor.IsEmpty;
+                    if (!plain) foreach (var run in rendered.Runs) {
                         content.Select(run.Start, run.Length);
                         content.SelectionFont = run.Link
                             ? (run.Code ? monoLinkFont : run.Bold ? boldLinkFont : linkFont)

@@ -10,7 +10,8 @@ namespace GisAgent.ArcMap
         private static readonly object writeGate = new object();
         internal static string DirectoryPath => Path.Combine(AgentSettings.Root, "ArcMap", "conversations");
         internal static string SessionDirectory => Path.Combine(AgentSettings.Root, "ArcMap", "sessions");
-        internal static JToken SessionInfo(JObject conversation) => conversation?["agentSession"] ?? conversation?["piSession"];
+        // 历史记录中可能是 JSON null；必须按 JObject 取值，避免把 JValue 当成对象继续索引。
+        internal static JObject SessionInfo(JObject conversation) => conversation?["agentSession"] as JObject ?? conversation?["piSession"] as JObject;
 
         internal static JObject New(string projectFile) => new JObject
         {

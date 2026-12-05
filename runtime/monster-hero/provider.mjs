@@ -74,6 +74,9 @@ export class MonsterModelAdapter extends LlmAdapter {
   async *stream(options) {
     const connection={...this.connection()};
     if(!connection.baseUrl)throw new LlmError('请先配置模型服务地址。','INVALID_CONFIG');
+    // 切换模型时内核会先用“上一个模型”压缩历史，但本适配器只服务当前配置的模型；
+    // 若沿用旧模型 ID，请求会发到新地址却带旧模型名，被服务端拒绝（404）。统一用当前模型。
+    if(connection.modelId)options={...options,model:connection.modelId};
     const protocol=connection.api??'openai-completions';
     options=await requestImages(options,connection,this.attachments());
     if(protocol==='ollama-chat')return yield* streamOllama(connection,options);
