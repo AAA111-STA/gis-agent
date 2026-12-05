@@ -102,7 +102,7 @@ namespace GisAgent.ArcMap
             language.SelectedItem = selected; Add(voice, language);
             Add(voice, Note("使用 Windows 本地语音识别。语言选择在下次开始录音时生效；识别文字进入输入框，由你检查后发送。需要已安装的识别语言和可用麦克风。"));
             Section(extensions, "Skills 与 MCP"); Add(extensions, Note("安装、启停和管理 Skills 及 MCP 服务，为智能体扩展工具能力。")); Add(extensions, OpenButton("管理扩展…", "extensions"));
-            Section(general, "关于"); Add(general, Note(ProductBrand.Name + " " + typeof(AgentPanel).Assembly.GetName().Version + " · Monster Hero 本地源码内核"));
+            Section(general, "关于"); Add(general, Note(ProductBrand.Name + " " + typeof(AgentPanel).Assembly.GetName().Version + " · Monster Hero 本地源码内核 · 基于 DeepSeek Harness（MIT）二次开发"));
             RefreshModel(); categories.SelectedIndex = 0;
         }
 

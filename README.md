@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/status-Beta-f59e0b" alt="Beta" />
   <img src="https://img.shields.io/badge/version-0.11.1-22d3ee" alt="version" />
   <img src="https://img.shields.io/badge/ArcMap-10.8-2b6cb0" alt="ArcMap 10.8" />
   <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512bd4" alt=".NET Framework 4.8" />
@@ -21,7 +22,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1"><b>Download installer v0.11.1 (Windows x64)</b></a>
+  <a href="https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1"><b>Download installer v0.11.1 (beta, Windows x64)</b></a>
+</p>
+
+<p align="center">
+  <sub><b>Public beta.</b> Built on <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> (MIT); product branding and UI are Monster Hero.</sub>
 </p>
 
 ---
@@ -57,12 +62,12 @@ Verified, styled, map-ready output + audit trail
 
 | Host | Status |
 | --- | --- |
-| **ArcMap 10.8 / 10.8.1 / 10.8.2** | Production. Packaged in the current 0.11.1 Windows x64 installer. |
+| **ArcMap 10.8 / 10.8.1 / 10.8.2** | Public beta. Packaged in the current 0.11.1 Windows x64 installer. |
 | **ArcMap 10.3–10.7** | Build architecture and installer selection are ready. No packaged build is included yet; each version needs its own ArcObjects reference assemblies. |
 | **QGIS 3.40 LTR** | Source available in `platforms/qgis`, with native dock panel and Processing integration; packaged and validated separately from the main installer. |
 | **ArcGIS Pro 3.7** | Source available in `platforms/arcgis-pro`, with native dock pane and Pro geoprocessing integration; built with the Pro SDK and validated separately. |
 
-> Current release scope: **ArcMap 10.8 only**. The repository does not claim that 10.3–10.7 installers are already shipped.
+> Current release scope: **ArcMap 10.8 only**, released as a **public beta**. The repository does not claim that 10.3–10.7 installers are already shipped.
 
 ---
 
@@ -394,4 +399,4 @@ tests/                  Runtime contract and GIS smoke tests
 
 ## Third-party components
 
-The Monster Hero agent kernel includes a pinned MIT-licensed upstream (`deepseek-ai/deepseek-harness`, commit `841f76d3`), referenced as a Git submodule under `runtime/vendor/agent-kernel`. Upstream package identifiers and license are retained for legal attribution; the product name and user-facing branding are Monster Hero. Additional third-party notices are in [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md).
+The Monster Hero agent kernel is a secondary development based on the pinned MIT-licensed upstream [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) (commit `841f76d3`), referenced as a Git submodule under `runtime/vendor/agent-kernel`. Upstream package identifiers and license are retained for legal attribution; the product name and user-facing branding are Monster Hero. Additional third-party notices are in [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md).

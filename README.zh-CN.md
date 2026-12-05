@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/status-Beta-f59e0b" alt="Beta" />
   <img src="https://img.shields.io/badge/version-0.11.1-22d3ee" alt="version" />
   <img src="https://img.shields.io/badge/ArcMap-10.8-2b6cb0" alt="ArcMap 10.8" />
   <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512bd4" alt=".NET Framework 4.8" />
@@ -21,7 +22,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1"><b>下载安装包 v0.11.1（Windows x64）</b></a>
+  <a href="https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1"><b>下载安装包 v0.11.1 公测版（Windows x64）</b></a>
+</p>
+
+<p align="center">
+  <sub><b>公测版（Beta）</b> · 基于 <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a>（MIT）二次开发，产品品牌与界面为 Monster Hero</sub>
 </p>
 
 ---
@@ -57,12 +62,12 @@ Monster Hero GIS Agent 不是独立的 GIS 软件，也不是外挂在窗口边�
 
 | 宿主 | 状态 |
 | --- | --- |
-| **ArcMap 10.8 / 10.8.1 / 10.8.2** | 正式可用。已包含在当前 0.11.1 Windows x64 安装包中。 |
+| **ArcMap 10.8 / 10.8.1 / 10.8.2** | 公测可用（Beta）。已包含在当前 0.11.1 Windows x64 安装包中。 |
 | **ArcMap 10.3–10.7** | 构建架构与安装器版本选择已就绪；尚未随包提供构建，需要各版本对应的 ArcObjects 参考程序集。 |
 | **QGIS 3.40 LTR** | `platforms/qgis` 提供源码，具备原生停靠面板与 Processing 集成；独立打包与验证，不包含在主安装器中。 |
 | **ArcGIS Pro 3.7** | `platforms/arcgis-pro` 提供源码，具备原生停靠面板与 Pro 地理处理集成；使用 Pro SDK 构建并独立验证。 |
 
-> 当前发布范围：**仅 ArcMap 10.8**。仓库不会宣称 10.3–10.7 安装包已经交付。
+> 当前发布范围：**仅 ArcMap 10.8**，以**公测版（Beta）**发布。仓库不会宣称 10.3–10.7 安装包已经交付。
 
 ---
 
@@ -394,4 +399,4 @@ tests/                  运行时契约与 GIS 冒烟测试
 
 ## 第三方组件
 
-Monster Hero 智能体内核包含一个固定版本的 MIT 上游（`deepseek-ai/deepseek-harness`，提交 `841f76d3`），以 Git 子模块引用并存放于 `runtime/vendor/agent-kernel`。上游包标识与许可证仅为法律归属保留；产品名称与用户可见品牌均为 Monster Hero。其他第三方声明见 [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md)。
+Monster Hero 智能体内核基于固定版本的 MIT 上游 [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)（提交 `841f76d3`）二次开发，以 Git 子模块引用并存放于 `runtime/vendor/agent-kernel`。上游包标识与许可证用于法律归属说明；产品名称与用户可见品牌均为 Monster Hero。其他第三方声明见 [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md)。
