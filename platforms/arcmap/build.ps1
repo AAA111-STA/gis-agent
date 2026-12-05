@@ -37,26 +37,13 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'obj\project.assets.json')) 
 dotnet build (Join-Path $PSScriptRoot 'GisAgent.ArcMap.csproj') -c Release --no-incremental --disable-build-servers @buildOptions
 if ($LASTEXITCODE -ne 0) { throw "ArcMap add-in compilation failed ($LASTEXITCODE)." }
 
-Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $temporary = Join-Path $OutputDirectory ([Guid]::NewGuid().ToString('N') + '.zip')
-$icon = Join-Path $binary 'agent.png'
-$bitmap = [Drawing.Bitmap]::new(16, 16)
-$graphics = [Drawing.Graphics]::FromImage($bitmap)
-$pen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(27, 76, 116), 1.5)
-try {
-    $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $graphics.DrawEllipse($pen, 3, 3, 9, 9)
-    $graphics.DrawLine($pen, 0, 7, 15, 7)
-    $graphics.DrawLine($pen, 7, 0, 7, 15)
-    $bitmap.Save($icon, [Drawing.Imaging.ImageFormat]::Png)
-} finally {
-    $pen.Dispose()
-    $graphics.Dispose()
-    $bitmap.Dispose()
-}
+# 使用仓库内的品牌图标，保证每次构建的工具栏图标一致。
+$icon = Join-Path $PSScriptRoot 'Images\agent.png'
+if (-not (Test-Path -LiteralPath $icon)) { throw "Add-in icon not found: $icon" }
 
 try {
     $zip = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
