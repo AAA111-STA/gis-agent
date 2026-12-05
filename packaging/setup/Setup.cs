@@ -431,7 +431,7 @@ namespace MonsterHero.Setup
 
         internal SetupForm()
         {
-            Text = "Monster Hero GIS Agent 安装程序";
+            Text = "Monster Hero GIS Agent 安装程序（公测版 Beta）";
             AutoScaleMode = AutoScaleMode.None;
             // 窗口与任务栏使用安装包内嵌的应用图标。
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -567,7 +567,7 @@ namespace MonsterHero.Setup
             using (var subBrush = new SolidBrush(Color.FromArgb(207, 250, 254)))
             {
                 e.Graphics.DrawString("ArcMap 内嵌 AI 地理分析智能体", subFont, subBrush, 78, 52);
-                e.Graphics.DrawString("安装程序 v" + Program.Version, subFont, subBrush, 78, 72);
+                e.Graphics.DrawString("安装程序 v" + Program.Version + " · 公测版（Beta）", subFont, subBrush, 78, 72);
             }
         }
 
