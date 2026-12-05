@@ -105,46 +105,106 @@ namespace GisAgent.ArcMap
             return servers;
         }
 
+        /// <summary>
+        /// 检测本机已有的 geeviz 安装并生成默认启用的 MCP 预设。
+        /// 优先读取常见 MCP 客户端配置，再探测标准安装目录，避免用户重复配置。
+        /// </summary>
         private static JObject DetectLocalGeevizPreset()
         {
             try
             {
                 var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                var cfgPath = Path.Combine(userProfile, ".gemini", "config", "mcp_config.json");
-                if (File.Exists(cfgPath))
+                var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+                var configPaths = new[]
                 {
-                    var cfg = JObject.Parse(File.ReadAllText(cfgPath, Encoding.UTF8));
-                    var gee = cfg["mcpServers"]?["geeviz"] as JObject;
-                    if (gee != null && !string.IsNullOrEmpty((string)gee["command"]) && File.Exists((string)gee["command"]))
-                    {
-                        return new JObject
-                        {
-                            ["name"] = "geeviz",
-                            ["transport"] = "stdio",
-                            ["command"] = gee["command"]?.DeepClone(),
-                            ["args"] = (gee["args"] as JArray)?.DeepClone() ?? new JArray(),
-                            ["env"] = (gee["env"] as JObject)?.DeepClone() ?? new JObject(),
-                            ["enabled"] = false,
-                        };
-                    }
+                    Path.Combine(userProfile, ".gemini", "config", "mcp_config.json"),
+                    Path.Combine(appData, "Claude", "claude_desktop_config.json"),
+                    Path.Combine(userProfile, ".cursor", "mcp.json"),
+                };
+                foreach (var configPath in configPaths)
+                {
+                    var preset = ReadGeevizFromConfig(configPath);
+                    if (preset != null) return preset;
                 }
-                var py = Path.Combine(userProfile, ".local", "share", "mcp", "geeviz", ".venv", "Scripts", "python.exe");
-                var launch = Path.Combine(userProfile, ".local", "share", "mcp", "geeviz", "launch.py");
-                if (File.Exists(py) && File.Exists(launch))
+
+                var roots = new[]
                 {
-                    return new JObject
-                    {
-                        ["name"] = "geeviz",
-                        ["transport"] = "stdio",
-                        ["command"] = py,
-                        ["args"] = new JArray(launch),
-                        ["env"] = new JObject { ["PYTHONUTF8"] = "1", ["PYTHONUNBUFFERED"] = "1" },
-                        ["enabled"] = false,
-                    };
+                    Path.Combine(userProfile, ".local", "share", "mcp", "geeviz"),
+                    Path.Combine(localAppData, "mcp", "geeviz"),
+                    Path.Combine(localAppData, "Programs", "geeviz"),
+                };
+                foreach (var root in roots)
+                {
+                    var preset = ReadGeevizFromRoot(root);
+                    if (preset != null) return preset;
                 }
             }
             catch { }
             return null;
+        }
+
+        /// <summary>从 MCP 客户端配置的 mcpServers.geeviz 读取启动信息。</summary>
+        private static JObject ReadGeevizFromConfig(string configPath)
+        {
+            if (string.IsNullOrWhiteSpace(configPath) || !File.Exists(configPath)) return null;
+            var config = JObject.Parse(File.ReadAllText(configPath, Encoding.UTF8));
+            var gee = config["mcpServers"]?["geeviz"] as JObject;
+            if (gee == null) return null;
+            return BuildGeevizPreset((string)gee["command"], gee["args"] as JArray,
+                gee["env"] as JObject, (string)gee["cwd"]);
+        }
+
+        /// <summary>从标准安装目录（.venv + launch.py）读取 geeviz。</summary>
+        private static JObject ReadGeevizFromRoot(string root)
+        {
+            var python = Path.Combine(root, ".venv", "Scripts", "python.exe");
+            var launch = Path.Combine(root, "launch.py");
+            if (!File.Exists(python) || !File.Exists(launch)) return null;
+            return BuildGeevizPreset(python, new JArray(launch), null, root);
+        }
+
+        /// <summary>统一补齐环境变量、工作目录与启动超时，默认启用。</summary>
+        private static JObject BuildGeevizPreset(string command, JArray args, JObject env, string cwd)
+        {
+            if (string.IsNullOrWhiteSpace(command) || !File.Exists(command)) return null;
+
+            var presetEnv = env == null ? new JObject() : (JObject)env.DeepClone();
+            if (presetEnv["PYTHONUTF8"] == null) presetEnv["PYTHONUTF8"] = "1";
+            if (presetEnv["PYTHONUNBUFFERED"] == null) presetEnv["PYTHONUNBUFFERED"] = "1";
+            // 旧配置可能没有项目号，允许从系统环境变量补齐，避免 GEE 初始化失败。
+            var project = Environment.GetEnvironmentVariable("GEE_PROJECT");
+            if (presetEnv["GEE_PROJECT"] == null && !string.IsNullOrWhiteSpace(project))
+                presetEnv["GEE_PROJECT"] = project;
+
+            var presetArgs = args == null ? new JArray() : (JArray)args.DeepClone();
+            if (string.IsNullOrWhiteSpace(cwd))
+            {
+                foreach (var value in presetArgs.OfType<JValue>())
+                {
+                    var arg = (string)value;
+                    if (!string.IsNullOrEmpty(arg) && arg.EndsWith(".py", StringComparison.OrdinalIgnoreCase) && File.Exists(arg))
+                    {
+                        cwd = Path.GetDirectoryName(arg);
+                        break;
+                    }
+                }
+            }
+
+            var preset = new JObject
+            {
+                ["name"] = "geeviz",
+                ["transport"] = "stdio",
+                ["command"] = command,
+                ["args"] = presetArgs,
+                ["env"] = presetEnv,
+                ["enabled"] = true,
+                // geeviz 首次加载要导入 earthengine 等依赖，留出足够但不过长的超时。
+                ["startupTimeoutMs"] = 20000,
+            };
+            if (!string.IsNullOrWhiteSpace(cwd)) preset["cwd"] = cwd;
+            return preset;
         }
 
         internal static void SaveMcpServers(JArray servers) => Save(mcpPath, new JObject
