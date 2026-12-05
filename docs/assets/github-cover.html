@@ -34,8 +34,9 @@
   .brand-text { font-size: 13px; letter-spacing: 6px; color: #7dd3fc; font-weight: 600; }
   .kicker { margin-top: 42px; font-size: 12px; letter-spacing: 3px; color: #2dd4bf; font-weight: 600; }
   .title {
-    margin-top: 10px; padding-right: 18px; max-width: 560px;
-    font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -2px;
+    /* 背景渐变按元素盒裁剪；line-height 过小会裁掉 g/j 等字母降部，因此保留行高并加底部内边距 */
+    margin-top: 10px; padding-right: 18px; padding-bottom: 14px; max-width: 560px;
+    font-size: 84px; line-height: 1.18; font-weight: 800; letter-spacing: -2px;
     background: linear-gradient(96deg, #ffffff 20%, #a5f3fc 60%, #38bdf8 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
