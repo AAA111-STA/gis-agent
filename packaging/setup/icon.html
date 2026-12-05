@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1024px; height: 1024px; background: transparent; overflow: hidden; }
+</style>
+</head>
+<body>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="60" x2="920" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#06101E"/>
+      <stop offset="0.55" stop-color="#0A2436"/>
+      <stop offset="1" stop-color="#0E5A6E"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="380" y1="240" x2="660" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#A5F3FC"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="ear" x1="330" y1="210" x2="700" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#0891B2"/>
+    </linearGradient>
+    <clipPath id="card">
+      <rect x="32" y="32" width="960" height="960" rx="216"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect x="32" y="32" width="960" height="960" fill="url(#bg)"/>
+    <g stroke="#38BDF8" stroke-width="3" opacity="0.16">
+      <path d="M-20 806 C 180 760 300 860 470 816 S 760 716 980 760 S 1180 812 1080 760"/>
+      <path d="M-20 858 C 180 812 300 912 470 868 S 760 768 980 812 S 1180 864 1080 812"/>
+      <path d="M-20 910 C 180 864 300 964 470 920 S 760 820 980 864 S 1180 916 1080 864"/>
+      <path d="M-20 210 C 220 170 340 260 520 220 S 820 130 1040 170"/>
+      <path d="M-20 262 C 220 222 340 312 520 272 S 820 182 1040 222"/>
+    </g>
+    <g stroke="#22D3EE" stroke-width="4" opacity="0.10">
+      <path d="M170 170 H 854 M170 854 H 854"/>
+      <path d="M170 170 V 854 M854 170 V 854"/>
+    </g>
+
+    <!-- 六边形：GIS 空间网格与英雄徽章 -->
+    <path d="M512 150 L 826 331 V 693 L 512 874 L 198 693 V 331 Z"
+          fill="rgba(34,211,238,0.07)" stroke="#22D3EE" stroke-width="30" stroke-linejoin="round"/>
+
+    <!-- 怪兽耳朵：贴合 Monster Hero 的名字，从定位针后方露出 -->
+    <path d="M338 330 L 392 208 L 452 336 Z" fill="url(#ear)"/>
+    <path d="M686 330 L 632 208 L 572 336 Z" fill="url(#ear)"/>
+
+    <!-- 地图定位针：GIS 分析 -->
+    <path d="M512 238 C 622 238 712 328 712 438 C 712 592 512 796 512 796 C 512 796 312 592 312 438 C 312 328 402 238 512 238 Z"
+          fill="url(#pin)"/>
+    <path d="M512 238 C 622 238 712 328 712 438 C 712 592 512 796 512 796 C 512 796 312 592 312 438 C 312 328 402 238 512 238 Z"
+          stroke="#E0F2FE" stroke-width="10" opacity="0.55"/>
+    <circle cx="512" cy="446" r="92" fill="#06101E"/>
+    <circle cx="512" cy="446" r="42" fill="#22D3EE"/>
+    <path d="M408 352 C 446 300 500 274 556 272" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "npm",
+  "version": "11.13.0",
+  "source": "https://github.com/npm/cli",
+  "license": "Artistic-2.0",
+  "origin": "Copied from D:/node/node_modules/npm including dependencies and their license files",
+  "purpose": "User-selected MCP package installation. GIS Agent disables lifecycle scripts."
+}

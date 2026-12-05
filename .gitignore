@@ -1,0 +1,52 @@
+# 构建产物与二进制文件（源码仓库不收录）
+dist/
+platforms/arcmap/out/
+platforms/arcmap/bin/
+platforms/arcmap/obj/
+packaging/setup/bootstrap-*.exe
+platforms/arcmap/vendor/
+**/__pycache__/
+*.py[cod]
+*.zip
+*.exe
+*.msi
+*.dll
+*.pdb
+*.log
+*.tmp
+*.bak
+*.sha256
+*.tsbuildinfo
+
+# 依赖、工具链与本地缓存
+**/node_modules/
+**/.pnpm/
+**/.turbo/
+**/.cache/
+**/.venv/
+runtime/toolchain/
+
+# 第三方依赖副本（deepseek-harness 以子模块引用，不重复上传）
+runtime/vendor/npm/
+runtime/vendor/upstream-harness/
+
+# 验证产物、截图与临时任务目录
+.screenshots/
+--tasks-only/
+platforms/*/artifacts/
+
+# 内部交付/验收/规划文档，不进入公开仓库
+handoff/
+/*.md
+!/README.md
+docs/DeepSeek迁移工作记录.md
+docs/集成约定.md
+platforms/arcmap/*.md
+!platforms/arcmap/README.md
+!platforms/arcmap/安装说明.md
+!platforms/arcmap/科研图表工作台.md
+!platforms/arcmap/终端工作区与会话管理.md
+!platforms/arcmap/任务过程与动态结果.md
+!platforms/arcmap/GIS任务理解与澄清.md
+!platforms/arcmap/THIRD_PARTY_NOTICES.md
+runtime/正式交付核对.md

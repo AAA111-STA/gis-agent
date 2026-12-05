@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Monster Hero GIS 空间统计分析视窗</title>
+<style>
+  :root { --bg:#f8fafc; --card:#ffffff; --border:#e2e8f0; --text:#0f172a; --muted:#64748b; --primary:#2563eb; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none!important; }
+  html, body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--text); font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; font-size:13px; }
+  .shell { display:flex; flex-direction:column; height:100vh; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .title-block h1 { margin:0; font-size:16px; font-weight:700; }
+  .title-block p { margin:2px 0 0; font-size:12px; color:var(--muted); }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  button, select { font:inherit; padding:5px 10px; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--text); cursor:pointer; }
+  button:hover { background:#f1f5f9; border-color:#cbd5e1; }
+  button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+  button.primary:hover { background:#1d4ed8; }
+  .main { flex:1; overflow:auto; padding:12px 16px; display:flex; flex-direction:column; gap:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+  .kpi .lbl { font-size:11px; color:var(--muted); }
+  .kpi .val { margin-top:4px; font-size:16px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:8px; display:flex; flex-direction:column; }
+  .tabs { display:flex; gap:4px; padding:8px 12px 0; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .tab { border:none; border-bottom:2px solid transparent; border-radius:4px 4px 0 0; background:transparent; padding:7px 12px; color:var(--muted); font-weight:600; }
+  .tab.active { color:var(--primary); border-bottom-color:var(--primary); background:#eff6ff; }
+  .chart-head { display:flex; justify-content:space-between; align-items:center; padding:10px 14px 4px; font-weight:600; color:#1e293b; }
+  .chart-box { width:100%; height:390px; min-height:280px; padding:4px 10px 10px; }
+  .table-head { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid var(--border); gap:10px; }
+  .search { padding:5px 10px; border:1px solid var(--border); border-radius:6px; width:220px; }
+  .table-wrap { max-height:260px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { padding:7px 10px; border-bottom:1px solid #f1f5f9; text-align:left; }
+  th { background:#f8fafc; position:sticky; top:0; cursor:pointer; user-select:none; color:#475569; font-weight:600; }
+  th.num, td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr:hover td { background:#f8fafc; }
+  tr.locatable { cursor:pointer; }
+  tr.locatable:hover td { background:#eff6ff; }
+  tr.selected-row td { background:#dbeafe !important; font-weight:600; color:#1e3a8a; }
+  .svg-selected { stroke:#f59e0b !important; stroke-width:3px !important; filter:drop-shadow(0 0 4px rgba(245,158,11,0.65)); }
+  #tip { position:fixed; display:none; pointer-events:none; background:rgba(15,23,42,0.92); color:#fff; padding:7px 10px; border-radius:6px; font-size:12px; line-height:1.45; z-index:9999; max-width:280px; box-shadow:0 4px 12px rgba(0,0,0,0.18); }
+  .empty { padding:48px; text-align:center; color:var(--muted); }
+  .toast { position:fixed; bottom:14px; right:16px; background:#0f172a; color:#fff; padding:7px 14px; border-radius:6px; display:none; font-size:12px; }
+  .figure-toolbar {display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--border)}
+  .figure-toolbar select {max-width:210px}.workbench{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px}.workbench.editing{grid-template-columns:minmax(0,1fr) 285px}
+  #figureEditor{background:#fff;border:1px solid var(--border);border-radius:8px;max-height:calc(100vh - 140px);overflow:auto;padding:12px;position:sticky;top:0;min-width:0}
+  .editor-heading,.editor-tools,.template-row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.editor-heading{margin-bottom:8px}.editor-tools button{font-size:11px;padding:4px 6px}
+  #figureEditor details{border-bottom:1px solid var(--border);padding:9px 0}#figureEditor summary{cursor:pointer;font-weight:600;margin-bottom:8px}.property-row{display:grid;grid-template-columns:1fr minmax(85px,46%);gap:8px;align-items:center;margin:7px 0;font-size:12px}.property-row input:not([type=checkbox]),.property-row select{width:100%;min-width:0;font:inherit;padding:4px;border:1px solid #d5d9df;border-radius:4px}.property-row input[type=color]{height:27px}.property-row input[type=checkbox]{justify-self:end}.editor-note{font-size:11px;color:var(--muted);line-height:1.65}.panel-check{display:block;font-size:12px;margin:6px 0}.figure-selected{outline:1px dashed #d97706;outline-offset:2px}.figure-toolbar .spacer{flex:1}.chart-box{min-height:220px;padding:4px 8px 8px;overflow:hidden}.chart-box svg{max-width:100%}.template-row select{max-width:180px;font-size:11px}.tabs select{max-width:200px;margin-bottom:5px}
+  @media(max-width:680px){.workbench.editing{grid-template-columns:minmax(0,1fr)}#figureEditor{position:relative;max-height:450px}.main{padding:8px}.topbar{padding:9px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="title-block">
+      <h1 id="dashTitle">空间统计可视化分析窗口</h1>
+      <p id="dashSub">等待分析结果载入…</p>
+    </div>
+    <div class="actions">
+      <select id="historySelect" title="切换历史统计结果"></select>
+      <button onclick="exportSvg()">导出 SVG</button>
+      <button onclick="exportPng()" class="primary">导出高清 PNG</button>
+      <button onclick="FigureEditor.exportFigure('pdf')">导出 PDF</button>
+      <button onclick="FigureEditor.exportFigure('tiff')">导出 TIFF</button>
+      <button onclick="exportCsv()">导出 CSV</button>
+      <button onclick="copyMarkdown()">复制 Markdown</button>
+      <button onclick="copyLatex()">复制 LaTeX 表</button>
+    </div>
+  </div>
+  <div class="main" id="mainBody">
+    <div class="empty">运行空间统计或转移矩阵分析后，交互图表将自动呈现于此。支持缩放、切换视角、表头排序、学术三线表导出与点击定位 ArcMap 要素。</div>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="toast" class="toast"></div>
+<script>window.__figureErrors=[];window.addEventListener('error',event=>window.__figureErrors.push(String(event.message)));window.addEventListener('unhandledrejection',event=>window.__figureErrors.push(String(event.reason)));</script>
+<script>/*ANALYTICS_CHARTS_JS*/</script>
+<script>/*ANALYTICS_SCIENTIFIC_JS*/</script>
+<script>/*ANALYTICS_EDITOR_JS*/</script>
+<script>
+(function () {
+  const tip = document.getElementById('tip');
+  window.AnalyticsTip = {
+    show(x, y, html) {
+      const safe=document.createElement('template');safe.innerHTML=html;
+      for(const node of [...safe.content.querySelectorAll('*')]){if(!['B','BR','SMALL'].includes(node.tagName))node.replaceWith(document.createTextNode(node.textContent));else for(const attr of [...node.attributes])node.removeAttribute(attr.name);}
+      tip.replaceChildren(safe.content); tip.style.display = 'block';
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(window.innerWidth - w - 10, x + 14) + 'px';
+      tip.style.top = Math.min(window.innerHeight - h - 10, y + 14) + 'px';
+    },
+    hide() { tip.style.display = 'none'; }
+  };
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2200);
+  }
+
+  function post(msg) {
+    if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(msg);
+  }
+
+  let specs = [];
+  let activeIndex = -1;
+  let activeChartIdx = 0;
+  let sortCol = null, sortAsc = false, filterText = '';
+
+  function currentSpec() { return activeIndex >= 0 ? specs[activeIndex] : null; }
+
+  function render() {
+    const spec = currentSpec();
+    const sel = document.getElementById('historySelect');
+    sel.innerHTML = '';
+    specs.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx; opt.textContent = `${idx + 1}. ${s.title}`;
+      if (idx === activeIndex) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.style.display = specs.length > 1 ? 'inline-block' : 'none';
+
+    const main = document.getElementById('mainBody');
+    if (!spec) return;
+    document.getElementById('dashTitle').textContent = spec.title || '统计分析';
+    document.getElementById('dashSub').textContent = spec.subtitle || '';
+
+    const kpiHtml = (spec.kpis || []).map(k => `<div class="kpi"><div class="lbl">${esc(k.label)}</div><div class="val" title="${esc(k.value)}">${esc(k.value==null?'未定义':typeof k.value==='number'?k.value.toLocaleString('en-US',{maximumFractionDigits:4}):k.value)}</div></div>`).join('');
+    const charts = spec.charts || [];
+    if (activeChartIdx >= charts.length) activeChartIdx = 0;
+    const tabsHtml = charts.slice(0,3).map((c, i) => `<button class="tab ${i === activeChartIdx ? 'active' : ''}" data-idx="${i}">${esc(c.tabLabel || c.id)}</button>`).join('')+(charts.length>3?`<select id="moreCharts" title="更多图表"><option value="">更多图表…</option>${charts.map((c,i)=>`<option value="${i}" ${i===activeChartIdx?'selected':''}>${esc(c.tabLabel||c.id)}</option>`).join('')}</select>`:'');
+    const activeChart = charts[activeChartIdx];
+
+    main.innerHTML = `
+      <div class="kpis">${kpiHtml}</div>
+      <div class="workbench" id="figureWorkbench"><div class="panel">
+        <div class="tabs" id="chartTabs">${tabsHtml}</div>
+        <div class="figure-toolbar"><button id="figureSettings">图表设置</button><select id="figureMode" title="鼠标操作"><option value="inspect">查看 / 编辑元素</option><option value="brush">框选并联动地图</option></select><button id="figureResetView">重置视图</button><select id="figureMethod" title="相关性方法"><option value="pearson">Pearson r</option><option value="spearman">Spearman ρ</option></select><select id="pairSelect" title="选择变量对"></select><select id="dataKind" title="栅格数据含义"><option value="continuous">连续数值</option><option value="categorical">分类编码</option></select></div>
+        <div class="figure-toolbar" id="analysisFilters"><select id="analysisX" title="变量 X"></select><select id="analysisY" title="变量 Y"></select><input id="analysisWhere" class="search" placeholder="属性筛选条件（可选）"><button id="analysisUpdate">重新计算</button></div>
+        <div class="chart-head"><span>${esc(activeChart?.title || '')}</span></div>
+        <div class="chart-box" id="chartStage"></div>
+      </div><aside id="figureEditor" hidden></aside></div>
+      <div class="panel" id="tablePanel"></div>
+    `;
+
+    document.querySelectorAll('#chartTabs .tab').forEach(btn => {
+      btn.addEventListener('click', () => { activeChartIdx = Number(btn.dataset.idx); renderChartOnly(); });
+    });
+    document.getElementById('moreCharts')?.addEventListener('change',event=>{if(event.target.value!==''){activeChartIdx=Number(event.target.value);renderChartOnly();}});
+    FigureEditor.connect({getSpec:currentSpec,getChartIndex:()=>activeChartIdx,render:renderChartOnly,post,toast,locate:payload=>post({type:'locate',layerName:currentSpec()?.layerName||'',...payload})});
+    const pairSelect=document.getElementById('pairSelect');pairSelect.hidden=!(spec.pairCharts?.length>1);for(const [i,pair]of (spec.pairCharts||[]).entries()){const option=document.createElement('option');option.value=i;option.textContent=pair.tabLabel||pair.title;pairSelect.appendChild(option);}pairSelect.onchange=()=>{const pair=spec.pairCharts[Number(pairSelect.value)];let index=spec.charts.findIndex(chart=>chart.id===pair.id);if(index<0){spec.charts.push(pair);index=spec.charts.length-1;}activeChartIdx=index;render();};
+    const dataKind=document.getElementById('dataKind');dataKind.hidden=!spec.dataKind||!spec.analysisId;dataKind.value=spec.dataKind||'continuous';dataKind.onchange=()=>post({type:'reanalyze',analysisId:spec.analysisId,dataKind:dataKind.value});
+    const fields=spec.availableFields||[];document.getElementById('analysisFilters').hidden=!(fields.length>1&&spec.analysisId&&['spatial_regression','correlation_matrix'].includes(spec.analysisType));
+    for(const id of ['analysisX','analysisY'])for(const field of fields){const option=document.createElement('option');option.value=field;option.textContent=field;document.getElementById(id).appendChild(option);}document.getElementById('analysisY').selectedIndex=Math.min(1,fields.length-1);
+    if(spec.variables?.length>1){document.getElementById('analysisX').value=spec.variables[0];document.getElementById('analysisY').value=spec.variables[1];}
+    document.getElementById('analysisWhere').hidden=!spec.filterSupported;document.getElementById('analysisWhere').value=spec.where||'';
+    document.getElementById('analysisUpdate').onclick=()=>{const x=document.getElementById('analysisX').value,y=document.getElementById('analysisY').value;if(x===y)return toast('请选择两个不同变量');post({type:'reanalyze',analysisId:spec.analysisId,fields:[x,y],xField:x,yField:y,...(spec.filterSupported?{where:document.getElementById('analysisWhere').value}:{})});};
+    renderChartOnly();
+    renderTable();
+  }
+
+  function renderChartOnly() {
+    const spec = currentSpec();
+    if (!spec) return;
+    const chart = (spec.charts || [])[activeChartIdx];
+    if (!chart) return;
+    document.querySelectorAll('#chartTabs .tab').forEach((btn, i) => btn.classList.toggle('active', i === activeChartIdx));
+    const head = document.querySelector('.chart-head span');
+    if (head) head.textContent = chart.title || '';
+    const stage = document.getElementById('chartStage');
+    const effective=FigureEditor.prepare(spec,chart);document.getElementById('figureMethod').hidden=!chart.matrices;document.getElementById('figureMethod').value=effective._style.method;
+    const svg=window.GisCharts.render(stage, effective, payload => {
+      post({ type: 'locate', layerName: spec.layerName || '', ...payload });
+      toast('正在 ArcMap 地图中定位：' + (payload.label || '目标要素'));
+    });
+    FigureEditor.attach(svg,effective,spec);
+  }
+
+  function filteredRows(spec) {
+    const cols = spec.table?.columns || [];
+    let rows = [...(spec.table?.rows || [])];
+    if (filterText) {
+      const q = filterText.toLowerCase();
+      rows = rows.filter(r => cols.some(c => String(r[c.key] ?? '').toLowerCase().includes(q)));
+    }
+    if (sortCol) {
+      rows.sort((a, b) => {
+        const av = a[sortCol], bv = b[sortCol];
+        if (typeof av === 'number' && typeof bv === 'number') return sortAsc ? av - bv : bv - av;
+        return sortAsc ? String(av ?? '').localeCompare(String(bv ?? '')) : String(bv ?? '').localeCompare(String(av ?? ''));
+      });
+    }
+    return rows;
+  }
+
+  function renderTable() {
+    const spec = currentSpec();
+    const panel = document.getElementById('tablePanel');
+    const cols = spec?.table?.columns || [];
+    if (!cols.length) { panel.style.display = 'none'; return; }
+    const rows = filteredRows(spec);
+    panel.innerHTML = `
+      <div class="table-head">
+        <strong>统计明细表 (${rows.length} 行)</strong>
+        <input class="search" id="tblSearch" placeholder="搜索过滤关键字…" value="${esc(filterText)}" />
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>${cols.map(c => `<th class="${c.numeric ? 'num' : ''}" data-key="${esc(c.key)}">${esc(c.label)}${sortCol === c.key ? (sortAsc ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r => {
+          const oidsAttr = Array.isArray(r._oids) && r._oids.length ? r._oids.join(',') : (r._oid != null ? String(r._oid) : '');
+          const canLoc = Boolean(r._where || oidsAttr);
+          return `<tr class="${canLoc ? 'locatable' : ''}" data-where="${esc(r._where || '')}" data-oids="${esc(oidsAttr)}">${cols.map(c => `<td class="${c.numeric ? 'num' : ''}">${esc(r[c.key] ?? '')}</td>`).join('')}</tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    `;
+    document.getElementById('tblSearch').addEventListener('input', e => { filterText = e.target.value; renderTable(); });
+    panel.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+      const k = th.dataset.key;
+      if (sortCol === k) sortAsc = !sortAsc; else { sortCol = k; sortAsc = false; }
+      renderTable();
+    }));
+    panel.querySelectorAll('tr.locatable').forEach(tr => tr.addEventListener('click', () => {
+      const payload = { layerName: spec.layerName || '' };
+      if (tr.dataset.oids) payload.objectIds = tr.dataset.oids.split(',').map(Number).filter(n => Number.isFinite(n));
+      if (tr.dataset.where) payload.where = tr.dataset.where;
+      post({ type: 'locate', ...payload });
+      toast('已请求在 ArcMap 中高亮闪烁定位');
+    }));
+  }
+
+  function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  window.exportSvg = () => FigureEditor.exportFigure('svg');
+  window.exportPng = () => FigureEditor.exportFigure('png');
+  window.exportCsv = () => {
+    const spec = currentSpec(); if (!spec?.table) return;
+    const cols = spec.table.columns, rows = filteredRows(spec);
+    const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [cols.map(c => csvCell(c.label)).join(',')].concat(rows.map(r => cols.map(c => csvCell(r[c.key])).join(',')));
+    post({ type: 'save_file', ext: 'csv', content: '\uFEFF' + lines.join('\r\n'), defaultName: (spec.title || 'stats') + '.csv' });
+  };
+  window.copyMarkdown = () => {
+    const spec = currentSpec(); if (!spec?.table) return;
+    const cols = spec.table.columns, rows = filteredRows(spec);
+    const hdr = '| ' + cols.map(c => c.label).join(' | ') + ' |';
+    const sep = '| ' + cols.map(c => c.numeric ? '---:' : '---').join(' | ') + ' |';
+    const body = rows.map(r => '| ' + cols.map(c => String(r[c.key] ?? '').replace(/\|/g, '/')).join(' | ') + ' |');
+    post({ type: 'copy', text: [hdr, sep, ...body].join('\r\n') });
+    toast('已复制 Markdown 表格到剪贴板');
+  };
+  window.copyLatex = () => {
+    const spec = currentSpec(); if (!spec?.table) return;
+    const cols = spec.table.columns, rows = filteredRows(spec);
+    const align = cols.map(c => c.numeric ? 'r' : 'l').join('');
+    const lines = [
+      '\\begin{table}[htbp]', '\\centering', `\\caption{${spec.title || 'GIS Statistics'}}`,
+      `\\begin{tabular}{${align}}`, '\\toprule',
+      cols.map(c => c.label).join(' & ') + ' \\\\', '\\midrule',
+      ...rows.map(r => cols.map(c => String(r[c.key] ?? '')).join(' & ') + ' \\\\'),
+      '\\bottomrule', '\\end{tabular}', '\\end{table}'
+    ];
+    post({ type: 'copy', text: lines.join('\r\n') });
+    toast('已复制 LaTeX 三线表到剪贴板');
+  };
+
+  document.getElementById('historySelect').addEventListener('change', e => {
+    activeIndex = Number(e.target.value); activeChartIdx = 0; sortCol = null; filterText = ''; render();
+  });
+  window.addEventListener('resize', () => renderChartOnly());
+
+  function layerMatches(specLayer, targetLayer) {
+    if (!specLayer || !targetLayer) return true;
+    const norm = s => String(s).replace(/\\/g, '/').split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
+    return norm(specLayer) === norm(targetLayer);
+  }
+
+  function applySelectionHighlight(layerName, objectIds) {
+    const spec = currentSpec();
+    if (!spec || !layerMatches(spec.layerName, layerName)) return;
+    const idSet = new Set((objectIds || []).map(Number).filter(Number.isFinite));
+    document.querySelectorAll('#tablePanel tr.selected-row').forEach(tr => tr.classList.remove('selected-row'));
+    document.querySelectorAll('#chartStage .svg-selected').forEach(el => el.classList.remove('svg-selected'));
+    if (idSet.size === 0) return;
+    let firstRow = null, matched = 0;
+    document.querySelectorAll('#tablePanel tbody tr').forEach(tr => {
+      const oids = (tr.dataset.oids || '').split(',').map(Number).filter(n => Number.isFinite(n) && n >= 0);
+      if (oids.some(id => idSet.has(id))) {
+        tr.classList.add('selected-row');
+        if (!firstRow) firstRow = tr;
+        matched++;
+      }
+    });
+    document.querySelectorAll('#chartStage [data-oid], #chartStage [data-oids]').forEach(node => {
+      const one = node.dataset.oid != null && node.dataset.oid !== '' ? [Number(node.dataset.oid)] : [];
+      const many = (node.dataset.oids || '').split(',').map(Number).filter(Number.isFinite);
+      if ([...one, ...many].some(id => idSet.has(id))) node.classList.add('svg-selected');
+    });
+    if (firstRow) firstRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (matched > 0) toast(`已从 ArcMap 同步高亮 ${matched} 条关联统计记录`);
+  }
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', e => {
+      const msg = e.data;
+      if (msg.type === 'load_spec' && msg.spec) {
+        specs.push(msg.spec); activeIndex = specs.length - 1; activeChartIdx = 0; sortCol = null; filterText = '';
+        render();
+      } else if (msg.type === 'highlight_selection') {
+        applySelectionHighlight(msg.layerName, msg.objectIds);
+      } else if(msg.type==='chart_preferences'||msg.type==='chart_style_imported')FigureEditor.receive(msg);
+      else if(msg.type==='export_done')toast(msg.success?'图表已导出：'+msg.path:'导出失败：'+msg.error);
+    });
+    post({ type: 'ready' });
+  }
+})();
+</script>
+</body>
+</html>

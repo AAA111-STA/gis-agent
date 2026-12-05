@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Monster Hero GIS Agent — GitHub Cover</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #070d18;
+    font-family: "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif;
+    color: #f8fafc;
+    position: relative;
+  }
+  .glow-a {
+    position: absolute; width: 760px; height: 760px; left: -220px; top: -300px;
+    background: radial-gradient(circle, rgba(34,211,238,.20) 0%, rgba(34,211,238,0) 62%);
+  }
+  .glow-b {
+    position: absolute; width: 720px; height: 720px; right: -180px; bottom: -320px;
+    background: radial-gradient(circle, rgba(59,130,246,.20) 0%, rgba(59,130,246,0) 62%);
+  }
+  .contours { position: absolute; inset: 0; opacity: .10; }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at 30% 40%, rgba(0,0,0,.9), transparent 72%);
+  }
+  .left { position: absolute; left: 72px; top: 58px; width: 680px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-text { font-size: 13px; letter-spacing: 6px; color: #7dd3fc; font-weight: 600; }
+  .kicker { margin-top: 44px; font-size: 12px; letter-spacing: 3px; color: #2dd4bf; font-weight: 600; }
+  .title {
+    margin-top: 10px;
+    font-size: 92px; line-height: .98; font-weight: 800; letter-spacing: -3px;
+    background: linear-gradient(96deg, #ffffff 20%, #a5f3fc 60%, #38bdf8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { margin-top: 18px; font-size: 29px; font-weight: 600; color: #e2e8f0; letter-spacing: .5px; }
+  .tagline { margin-top: 12px; font-size: 16px; color: #94a3b8; letter-spacing: .3px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; width: 620px; }
+  .chip {
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; color: #cbd5e1;
+    border: 1px solid rgba(148,163,184,.26); background: rgba(15,23,42,.55);
+  }
+  .chip.hot { color: #67e8f9; border-color: rgba(34,211,238,.42); background: rgba(8,47,73,.45); }
+  .footer { position: absolute; left: 72px; bottom: 46px; display: flex; align-items: center; gap: 14px; }
+  .version {
+    padding: 6px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: #052e16;
+    background: linear-gradient(92deg, #34d399, #22d3ee);
+  }
+  .stack { font-size: 12.5px; color: #94a3b8; letter-spacing: .4px; }
+  .stack b { color: #cbd5e1; font-weight: 600; }
+
+  .panel {
+    position: absolute; right: 72px; top: 108px; width: 424px; height: 424px;
+    border-radius: 22px; border: 1px solid rgba(56,189,248,.24);
+    background: linear-gradient(180deg, rgba(13,24,42,.96), rgba(9,16,30,.96));
+    box-shadow: 0 30px 80px rgba(2,8,23,.65), inset 0 1px 0 rgba(255,255,255,.05);
+    overflow: hidden;
+  }
+  .panel-head {
+    height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 16px;
+    border-bottom: 1px solid rgba(148,163,184,.12); background: rgba(15,23,42,.5);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .panel-title { margin-left: 6px; font-size: 12px; color: #94a3b8; letter-spacing: .4px; }
+  .panel-body { padding: 16px 16px 0; }
+  .bubble {
+    margin-left: 42px; padding: 11px 13px; border-radius: 14px 14px 4px 14px;
+    background: linear-gradient(135deg, rgba(14,116,144,.55), rgba(8,47,73,.55));
+    border: 1px solid rgba(34,211,238,.25); font-size: 12.5px; line-height: 1.6; color: #e0f2fe;
+  }
+  .steps { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
+  .step { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
+  .tick {
+    flex: none; width: 17px; height: 17px; border-radius: 50%; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(16,185,129,.16); border: 1px solid rgba(52,211,153,.45);
+    color: #34d399; font-size: 10px; font-weight: 700;
+  }
+  .step small { color: #7dd3fc; }
+  .result {
+    margin-top: 14px; padding: 12px 13px; border-radius: 12px;
+    border: 1px solid rgba(52,211,153,.25); background: rgba(5,46,34,.35);
+  }
+  .result-title { font-size: 12.5px; font-weight: 700; color: #6ee7b7; }
+  .result-meta { margin-top: 5px; font-size: 11.5px; color: #94a3b8; }
+  .meter {
+    margin-top: 13px; display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,.14);
+    background: rgba(2,8,23,.5); font-size: 11px; color: #94a3b8;
+  }
+  .meter b { color: #67e8f9; font-weight: 700; }
+  .bar { flex: 1; height: 4px; border-radius: 4px; background: rgba(148,163,184,.16); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 62%; background: linear-gradient(90deg, #22d3ee, #34d399); }
+</style>
+</head>
+<body>
+  <div class="glow-a"></div>
+  <div class="glow-b"></div>
+  <svg class="contours" viewBox="0 0 1280 640" fill="none" stroke="#38bdf8" stroke-width="1.2">
+    <path d="M-40 512 C 180 470, 300 560, 470 522 S 760 430, 980 470 S 1180 520, 1320 470"/>
+    <path d="M-40 548 C 180 506, 300 596, 470 558 S 760 466, 980 506 S 1180 556, 1320 506"/>
+    <path d="M-40 584 C 180 542, 300 632, 470 594 S 760 502, 980 542 S 1180 592, 1320 542"/>
+    <path d="M-40 440 C 180 398, 300 488, 470 450 S 760 358, 980 398 S 1180 448, 1320 398"/>
+    <path d="M-40 404 C 180 362, 300 452, 470 414 S 760 322, 980 362 S 1180 412, 1320 362"/>
+    <path d="M-40 150 C 220 110, 340 200, 520 160 S 820 70, 1040 110 S 1240 160, 1360 110"/>
+    <path d="M-40 186 C 220 146, 340 236, 520 196 S 820 106, 1040 146 S 1240 196, 1360 146"/>
+  </svg>
+  <div class="grid"></div>
+
+  <div class="left">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <path d="M22 2 L40 12 V32 L22 42 L4 32 V12 Z" stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,.10)"/>
+        <path d="M22 12 C 27 12 30 15.6 30 20 C 30 26 22 33 22 33 C 22 33 14 26 14 20 C 14 15.6 17 12 22 12 Z" fill="#22d3ee" fill-opacity=".9"/>
+        <circle cx="22" cy="19.4" r="2.7" fill="#062a3a"/>
+      </svg>
+      <div class="brand-text">MONSTER HERO</div>
+    </div>
+
+    <div class="kicker">AI-NATIVE GIS ASSISTANT</div>
+    <div class="title">GIS Agent</div>
+    <div class="subtitle">面向 ArcMap 的 AI 地理分析智能体</div>
+    <div class="tagline">自然语言驱动 · 工具自主编排 · 结果语义校验 · 失败可回滚</div>
+
+    <div class="chips">
+      <div class="chip hot">重分类</div>
+      <div class="chip">缓冲分析</div>
+      <div class="chip">裁剪 / 掩膜</div>
+      <div class="chip">空间连接</div>
+      <div class="chip">坡度坡向</div>
+      <div class="chip">分区统计</div>
+      <div class="chip">几何修复</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="version">v0.11.1</div>
+    <div class="stack">ArcMap 10.8 · ArcObjects · <b>DeepSeek Harness</b> · ArcPy · Node 24</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="dot" style="background:#f87171"></span>
+      <span class="dot" style="background:#fbbf24"></span>
+      <span class="dot" style="background:#34d399"></span>
+      <span class="panel-title">Monster Hero · GIS 会话</span>
+    </div>
+    <div class="panel-body">
+      <div class="bubble">把 7、8 类重分类为 6，并校验像元守恒</div>
+      <div class="steps">
+        <div class="step"><span class="tick">✓</span><div>解析任务，生成重分类方案 <small>7,8 → 6</small></div></div>
+        <div class="step"><span class="tick">✓</span><div>调用 <small>Reclassify_sa</small> 执行地理处理</div></div>
+        <div class="step"><span class="tick">✓</span><div>值域校验：<small>7、8 已消失，6 已出现</small></div></div>
+        <div class="step"><span class="tick">✓</span><div>像元守恒：<small>64 → 64</small>，坐标系 <small>EPSG:4326</small></div></div>
+      </div>
+      <div class="result">
+        <div class="result-title">landcover_reclass.tif</div>
+        <div class="result-meta">8 × 8 像元 · 已加载到当前地图 · 用时 1.2 s</div>
+      </div>
+      <div class="meter">
+        <span>缓存命中 <b>62%</b></span>
+        <span class="bar"><span></span></span>
+        <span>输入 <b>8.5k</b> · 输出 <b>214</b> tokens</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

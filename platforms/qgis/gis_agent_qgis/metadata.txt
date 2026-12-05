@@ -1,0 +1,12 @@
+[general]
+name=GIS Agent
+description=QGIS dock for Pi Agent and native Processing tools.
+about=Chat with a custom model, inspect project and research data, and run QGIS Processing workflows from a dock.
+version=0.1.1
+qgisMinimumVersion=3.40
+qgisMaximumVersion=3.99
+author=GIS Agent Project
+email=
+category=Plugins
+hasProcessingProvider=no
+experimental=True

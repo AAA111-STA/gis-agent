@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
+    <LangVersion>7.3</LangVersion>
+    <Version>0.11.0</Version>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <ArcObjectsRoot Condition="'$(ArcObjectsRoot)' == ''">$(WINDIR)\Microsoft.NET\assembly\GAC_MSIL</ArcObjectsRoot>
+    <!-- 由 build.ps1 按已安装的 Desktop 版本传入；默认值仅保证直接构建 10.8 可用。 -->
+    <DesktopVersion Condition="'$(DesktopVersion)' == ''">10.8</DesktopVersion>
+    <ArcObjectsVersion>v4.0_$(DesktopVersion).0.0__8fc3cc631e44ad86</ArcObjectsVersion>
+    <DefineConstants Condition="'$(NativeSmoke)' == 'true'">$(DefineConstants);GIS_AGENT_NATIVE_SMOKE</DefineConstants>
+    <OutputType Condition="'$(UiHarness)' == 'true'">WinExe</OutputType>
+    <StartupObject Condition="'$(UiHarness)' == 'true'">GisAgent.ArcMap.UiHarness</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="ResearchReadWorker.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="analytics_scientific.py" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="analytics_export.py" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Speech" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="ESRI.ArcGIS.Desktop.AddIns" HintPath="$(ArcMapDir)\bin\ESRI.ArcGIS.Desktop.AddIns.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.System" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.System\$(ArcObjectsVersion)\ESRI.ArcGIS.System.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Framework" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Framework\$(ArcObjectsVersion)\ESRI.ArcGIS.Framework.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.ArcMapUI" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.ArcMapUI\$(ArcObjectsVersion)\ESRI.ArcGIS.ArcMapUI.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Carto" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Carto\$(ArcObjectsVersion)\ESRI.ArcGIS.Carto.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Geodatabase" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Geodatabase\$(ArcObjectsVersion)\ESRI.ArcGIS.Geodatabase.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Geometry" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Geometry\$(ArcObjectsVersion)\ESRI.ArcGIS.Geometry.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.DataSourcesGDB" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.DataSourcesGDB\$(ArcObjectsVersion)\ESRI.ArcGIS.DataSourcesGDB.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.DataSourcesFile" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.DataSourcesFile\$(ArcObjectsVersion)\ESRI.ArcGIS.DataSourcesFile.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.DataSourcesRaster" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.DataSourcesRaster\$(ArcObjectsVersion)\ESRI.ArcGIS.DataSourcesRaster.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Geoprocessing" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Geoprocessing\$(ArcObjectsVersion)\ESRI.ArcGIS.Geoprocessing.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Catalog" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Catalog\$(ArcObjectsVersion)\ESRI.ArcGIS.Catalog.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Display" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Display\$(ArcObjectsVersion)\ESRI.ArcGIS.Display.dll" Private="false" />
+    <Reference Include="ESRI.ArcGIS.Output" HintPath="$(ArcObjectsRoot)\ESRI.ArcGIS.Output\$(ArcObjectsVersion)\ESRI.ArcGIS.Output.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="terminal-assets\*" />
+    <EmbeddedResource Include="analytics-assets\*" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NativeSmoke)' != 'true'">
+    <Compile Remove="validation\NativeSmoke.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UiHarness)' != 'true'">
+    <Compile Remove="validation\UiHarness.cs" />
+    <Compile Remove="validation\InteractionChecks.cs" />
+    <Compile Remove="validation\WorkspaceChecks.cs" />
+    <Compile Remove="validation\AnalysisChecks.cs" />
+    <Compile Remove="validation\LibraryChecks.cs" />
+    <Compile Remove="validation\TaskPresentationChecks.cs" />
+    <Compile Remove="validation\RecoveryProgressChecks.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+{
+  "product": "Monster Hero GIS Agent",
+  "status": "source_integrated",
+  "release": "0.11.0",
+  "ui": "retain existing native ArcMap interface",
+  "agentSource": "https://github.com/deepseek-ai/deepseek-harness",
+  "revision": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "upstreamVersion": "0.2.3-alpha.3",
+  "license": "MIT",
+  "sourceDirectory": "vendor/deepseek-harness",
+  "node": "24.22.3",
+  "execution": "normal locally source-built dsh CLI profile plus Monster Hero native transport plugin",
+  "retiredKernel": "Pi source, active dependency graph and execution entry removed",
+  "verification": {
+    "sourceBuildArtifacts": "8 passed",
+    "sourceBuildCheck": "2 passed",
+    "focusedUpstreamTests": "71 + 30 + 213 passed",
+    "integrationAndFileSafetyCases": 31,
+    "sharedHostProtocolCases": 7,
+    "modelScope": "deterministic protocol fixtures, not live provider quality acceptance",
+    "nativeGisScope": "real ArcMap analysis acceptance remains separate from Agent Loop tests"
+  },
+  "compatibility": "existing native project/model/chat settings are retained; old engine checkpoints are background history only; new DeepSeek sessions support persistence and branching"
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ArcGIS defaultAssembly="GISAgent.Pro.dll" defaultNamespace="GISAgent.Pro" xmlns="http://schemas.esri.com/DADF/Registry">
+  <AddInInfo id="{2d1c1b02-29cf-4644-84a3-57bc3930f46a}" version="0.1.3" desktopVersion="3.7" product="ArcGISPro">
+    <Name>GIS Agent</Name>
+    <Description>ArcGIS Pro 内嵌 GIS 智能体</Description>
+    <Author>GIS Agent contributors</Author>
+    <Company>GIS Agent</Company>
+    <Date>2026-11-24</Date>
+    <Subject>Framework</Subject>
+  </AddInInfo>
+  <modules>
+    <insertModule id="GISAgent_Pro_Module" className="AgentModule" autoLoad="true" caption="GIS Agent">
+      <tabs>
+        <tab id="GISAgent_Pro_Tab" caption="GIS Agent" keytip="GA" />
+      </tabs>
+      <dockPanes>
+        <dockPane id="GISAgent_Pro_Chat" caption="GIS Agent" className="ChatPane"
+                  dock="right" width="380" autoHide="false">
+          <content className="ChatView" />
+        </dockPane>
+      </dockPanes>
+    </insertModule>
+  </modules>
+</ArcGIS>
