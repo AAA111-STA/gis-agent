@@ -79,6 +79,9 @@ namespace GisAgent.ArcMap
         private JObject turnOutcome;
         private JObject preferences = new JObject();
         private readonly System.Text.StringBuilder streamingReply = new System.Text.StringBuilder();
+        // 把 Ollama 等逐 token 增量合并后再刷新界面，避免每个 token 都触发全文测量与重排。
+        private readonly System.Text.StringBuilder pendingStreamText = new System.Text.StringBuilder();
+        private System.Windows.Forms.Timer streamFlushTimer;
         private JObject association = new JObject();
         private string projectFile;
         private IMxDocument projectDocument;
@@ -794,6 +797,7 @@ namespace GisAgent.ArcMap
             latestContext = null; queuedMessages.Clear(); UpdateQueueNotice();
             transcript.Clear();
             streamingReply.Clear();
+            ResetStreamFlush();
             input.Clear();
             receivingText = false;
             attachments.Clear();
@@ -894,6 +898,43 @@ namespace GisAgent.ArcMap
             }
         }
 
+        /// <summary>缓存流式增量，最多每 80ms 刷新一次界面。</summary>
+        private void QueueStreamText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            pendingStreamText.Append(text);
+            if (streamFlushTimer == null)
+            {
+                // WinForms Timer 在 UI 线程触发，可安全操作控件。
+                streamFlushTimer = new System.Windows.Forms.Timer { Interval = 80 };
+                streamFlushTimer.Tick += (_, __) => FlushStreamText();
+            }
+            if (!streamFlushTimer.Enabled) streamFlushTimer.Start();
+        }
+
+        /// <summary>把已缓存的增量一次性追加到对话，保证与工具事件、结束事件的先后顺序。</summary>
+        private void FlushStreamText()
+        {
+            if (pendingStreamText.Length == 0)
+            {
+                streamFlushTimer?.Stop();
+                return;
+            }
+            var text = pendingStreamText.ToString();
+            pendingStreamText.Clear();
+            transcript.SetTurnStatus("正在回复…");
+            if (!receivingText) { AppendLabel("GIS Agent"); receivingText = true; }
+            AppendText(text);
+            streamingReply.Append(text);
+        }
+
+        /// <summary>清空未刷新的增量，用于撤回、新会话或面板关闭。</summary>
+        private void ResetStreamFlush()
+        {
+            pendingStreamText.Clear();
+            streamFlushTimer?.Stop();
+        }
+
         private async void OnRuntimeEvent(RuntimeClient origin, JObject message)
         {
             if (closingPanel || IsDisposed || Disposing) return;
@@ -906,20 +947,19 @@ namespace GisAgent.ArcMap
                     case "model_request_start": var waiting = (JObject)message.DeepClone(); waiting["stage"] = "waiting"; waiting["elapsedMs"] = 0; ShowInferenceProgress(waiting); break;
                     case "model_request_progress": ShowInferenceProgress(message); break;
                     case "model_request_end": inferenceProgress = null; break;
-                    case "message_retracted": transcript.DiscardCurrentReply(); streamingReply.Clear(); receivingText = false; break;
+                    case "message_retracted": ResetStreamFlush(); transcript.DiscardCurrentReply(); streamingReply.Clear(); receivingText = false; break;
                     case "message_delta":
                         transcript.SetTurnStatus("正在回复…");
-                        if (!receivingText) { AppendLabel("GIS Agent"); receivingText = true; }
-                        AppendText((string)message["text"]);
-                        streamingReply.Append((string)message["text"]);
+                        QueueStreamText((string)message["text"]);
                         break;
                     case "message_complete":
+                        FlushStreamText();
                         if (!receivingText) Append("GIS Agent", (string)message["text"]);
                         else { StoreMessage("GIS Agent", (string)message["text"]); }
                         streamingReply.Clear();
                         receivingText = false;
                         break;
-                    case "tool_call": await RunTool(origin, message); break;
+                    case "tool_call": FlushStreamText(); await RunTool(origin, message); break;
                     case "approval_request":
                         transcript.SetTurnStatus("等待批准…");
                         transcript.SetToolStatus((string)message["callId"], "等待批准");
@@ -989,8 +1029,9 @@ namespace GisAgent.ArcMap
                         if ((bool?)message["success"] == false && (bool?)message["aborted"] != true && !string.IsNullOrEmpty((string)message["error"]))
                             status.Text = "上下文压缩未完成：" + (string)message["error"];
                         transcript.SetTurnStatus("正在思考…"); break;
-                    case "error": DisplayError(new InvalidOperationException((string)message["message"])); break;
+                    case "error": FlushStreamText(); DisplayError(new InvalidOperationException((string)message["message"])); break;
                     case "run_end":
+                        FlushStreamText(); ResetStreamFlush();
                         turnOutcome = new JObject { ["success"] = (bool?)message["success"] == true, ["aborted"] = (bool?)message["aborted"] == true };
                         if (streamingReply.Length > 0) { StoreMessage("GIS Agent", streamingReply.ToString()); streamingReply.Clear(); }
                         if (currentMetrics != null) { ((JArray)conversation["messages"]).Add(new JObject { ["kind"] = "metrics", ["value"] = currentMetrics.DeepClone() }); currentMetrics = null; }
@@ -1129,6 +1170,7 @@ namespace GisAgent.ArcMap
             runId = null;
             runDocument = null;
             receivingText = false;
+            ResetStreamFlush();
             activeTools.Clear();
             var turnRecord = transcript.FinishTurn(turnOutcome ?? new JObject { ["success"] = false });
             if (turnRecord != null) { ((JArray)conversation["messages"]).Add(new JObject { ["kind"] = "turn_end", ["value"] = turnRecord }); SaveConversation(); }
@@ -1418,6 +1460,7 @@ namespace GisAgent.ArcMap
             if (disposing)
             {
                 closingPanel = true;
+                streamFlushTimer?.Stop(); streamFlushTimer?.Dispose(); streamFlushTimer = null;
                 projectPopup?.Dispose(); modelPopup?.Dispose(); permissionPopup?.Dispose();
                 if (Enabled) SaveConversation();
                 gis?.StopMapMonitor();
