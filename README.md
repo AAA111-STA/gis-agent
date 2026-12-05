@@ -180,7 +180,8 @@ This capability requires a configured MCP server and the corresponding service c
 - OpenAI-compatible Chat Completions (`openai-completions`).
 - OpenAI Responses API (`openai-responses`).
 - Ollama native chat protocol (`ollama-chat`).
-- Local models for offline or privacy-sensitive work.
+- User-installed local models for lightweight offline or privacy-sensitive work; complex GIS tasks should use a cloud or relay model.
+- No model, endpoint or API key is bundled. Every model service is configured by the user.
 - Model discovery and capability detection.
 - Image reading only when the selected model explicitly supports vision; text-only models are not pretended to see images.
 - API keys stored locally with Windows DPAPI and never written into the repository, build metadata or test reports.
@@ -239,9 +240,9 @@ The chart layer is not a generic dashboard. It produces publication-oriented spe
 
 The same agent runtime and JSONL protocol serve ArcMap, QGIS and ArcGIS Pro. Host-specific code stays thin: context, native tools and UI. The agent loop, model adaptation, skills, MCP and session logic are shared.
 
-### 6. Model-agnostic and local-first
+### 6. Model-agnostic, with optional local inference
 
-Cloud OpenAI-compatible endpoints, Responses API and local Ollama models are first-class. Capability detection prevents text-only models from pretending to read images. Sensitive data can stay on the local machine.
+Cloud and relay endpoints are the recommended path for main GIS tasks, with OpenAI-compatible and Responses APIs supported. Local Ollama models are optional for lightweight or privacy-sensitive work. Capability detection prevents text-only models from pretending to read images, and sensitive data can stay on the local machine when a local model is used.
 
 ### 7. Extensible by design
 
@@ -310,16 +311,24 @@ The installer is per-user and does not require administrator rights.
 
 ## Model configuration
 
-### Cloud (OpenAI-compatible)
+**No model is included.** This project does not bundle a model, an inference service, an endpoint or an API key. You must configure your own cloud/relay service or install your own local model runtime.
+
+The addresses below are illustrative. In particular, `http://127.0.0.1:11434` is only the default local address of **Ollama on your own machine**. It does nothing unless you have installed Ollama and pulled a model locally; it is not a service provided by this project.
+
+### Cloud or relay (recommended for real GIS work)
 
 | Field | Example |
 | --- | --- |
 | Protocol | `openai-completions` or `openai-responses` |
-| Base URL | `https://api.openai.com/v1` or a compatible gateway |
+| Base URL | `https://api.openai.com/v1` or your relay/gateway address |
 | Model | Provider model identifier |
 | API key | Stored locally with DPAPI |
 
-### Local (Ollama)
+Use a capable cloud or relay model for multi-step GIS analysis, long context, tool planning and verification loops.
+
+### Local (Ollama, user-installed)
+
+Local models are optional and must be installed and started by the user. A small local model is suitable for simple Q&A, short explanations and lightweight single-step tasks. It is **not recommended as the primary model** for complex geoprocessing, long projects or multi-step verification; use a cloud or relay model for main tasks.
 
 ```powershell
 ollama pull qwen3:4b
