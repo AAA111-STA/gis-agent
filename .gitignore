@@ -39,6 +39,7 @@ platforms/*/artifacts/
 handoff/
 /*.md
 !/README.md
+!/README.zh-CN.md
 docs/DeepSeek迁移工作记录.md
 docs/集成约定.md
 platforms/arcmap/*.md

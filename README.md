@@ -5,6 +5,10 @@
 <h1 align="center">Monster Hero · GIS Agent</h1>
 
 <p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   A host-native AI geospatial analyst that turns natural-language goals into real GIS processing, verified results, and map-ready outputs.
 </p>
 
