@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
+  <img src="https://cdn.jsdelivr.net/gh/AAA111-STA/gis-agent@main/docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
 </p>
 
 <h1 align="center">Monster Hero · GIS Agent</h1>
@@ -384,10 +384,10 @@ tests/                  运行时契约与 GIS 冒烟测试
 - **ArcMap 按版本构建。** 构建与安装器会按本机 Desktop 版本选择插件构建；当前包内提供 10.8 构建。
 - **DeepSeek 缓存指标。** 对话中显示提示缓存命中 Token 与命中率；输入/输出 Token 使用服务上报的 usage。
 - **安装器健壮性。** 修复 Windows PowerShell 5.1 在超长 `node_modules` 路径下解包或清理失败的问题。
-- **运行时栈。** Node 24.22.3、DeepSeek Harness 内核、独立 ArcPy worker 与内置栅格环境。
+- **运行时栈。** Node 24.22.3、Monster Hero 智能体内核（MIT 上游）、独立 ArcPy worker 与内置栅格环境。
 
 ---
 
 ## 第三方组件
 
-智能体运行时基于固定版本的 `deepseek-ai/deepseek-harness` 源码（MIT，提交 `841f76d3`），以 Git 子模块引用，不在本仓库重复上传。其他第三方声明见 [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md)。
+Monster Hero 智能体内核包含一个固定版本的 MIT 上游（`deepseek-ai/deepseek-harness`，提交 `841f76d3`），以 Git 子模块引用并存放于 `runtime/vendor/agent-kernel`。上游包标识与许可证仅为法律归属保留；产品名称与用户可见品牌均为 Monster Hero。其他第三方声明见 [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md)。

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
+  <img src="https://cdn.jsdelivr.net/gh/AAA111-STA/gis-agent@main/docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
 </p>
 
 <h1 align="center">Monster Hero · GIS Agent</h1>
@@ -384,10 +384,10 @@ tests/                  Runtime contract and GIS smoke tests
 - **Version-matched ArcMap builds.** The build and installer architecture select the plugin build that matches the installed Desktop version; the current package contains the 10.8 build.
 - **DeepSeek cache metrics.** Prompt cache hit tokens and cache hit rate are shown in the conversation; input/output tokens use provider-reported usage.
 - **Installer robustness.** Fixed Windows PowerShell 5.1 failures when extracting or removing very long `node_modules` paths.
-- **Runtime stack.** Node 24.22.3, DeepSeek Harness kernel, isolated ArcPy worker and bundled raster environment.
+- **Runtime stack.** Node 24.22.3, Monster Hero agent kernel (MIT upstream), isolated ArcPy worker and bundled raster environment.
 
 ---
 
 ## Third-party components
 
-The agent runtime is based on the pinned `deepseek-ai/deepseek-harness` source tree (MIT, commit `841f76d3`). It is referenced as a Git submodule and is not duplicated in this repository. Additional third-party notices are in [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md).
+The Monster Hero agent kernel includes a pinned MIT-licensed upstream (`deepseek-ai/deepseek-harness`, commit `841f76d3`), referenced as a Git submodule under `runtime/vendor/agent-kernel`. Upstream package identifiers and license are retained for legal attribution; the product name and user-facing branding are Monster Hero. Additional third-party notices are in [THIRD_PARTY_NOTICES.md](platforms/arcmap/THIRD_PARTY_NOTICES.md).

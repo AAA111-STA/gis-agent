@@ -1,3 +1,3 @@
 [submodule "runtime/vendor/deepseek-harness"]
-	path = runtime/vendor/deepseek-harness
+	path = runtime/vendor/agent-kernel
 	url = https://github.com/deepseek-ai/deepseek-harness.git
