@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/AAA111-STA/gis-agent@main/docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
+  <img src="https://cdn.jsdelivr.net/gh/AAA111-STA/gis-agent@cac7d4b/docs/assets/readme-banner.png" alt="Monster Hero GIS Agent" width="100%" />
 </p>
 
 <h1 align="center">Monster Hero · GIS Agent</h1>
