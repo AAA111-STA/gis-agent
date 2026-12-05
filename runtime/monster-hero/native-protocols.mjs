@@ -18,7 +18,7 @@ export async function* streamOllama(connection,options) {
     ...(message.role==='assistant'&&message.content.some(block=>block.type==='tool-call')?{tool_calls:message.content.filter(block=>block.type==='tool-call').map(block=>({function:{name:block.name,arguments:JSON.parse(block.arguments)}}))}:{})};
     return images.length&&message.role==='tool'?[row,{role:'user',content:'',images}]:[{...row,...(images.length?{images}:{})}];});
   const body={model:options.model,messages,stream:true,options:{num_ctx:connection.contextWindow,num_predict:options.maxTokens??connection.maxTokens},
-    ...(connection.thinking==='off'||connection.thinking===false?{think:false}:{}),
+    ...(connection.thinking==='off'||connection.thinking==='none'||connection.thinking===false?{think:false}:{}),
     tools:options.tools?.map(tool=>({type:'function',function:{name:tool.name,description:tool.description,parameters:tool.parameters}}))};
   const response=await post(base+'/api/chat',body,connection.headers,options.signal);
   let text='',thinking='',textStarted=false,thinkingStarted=false,ended=false,index=2,calls=0;

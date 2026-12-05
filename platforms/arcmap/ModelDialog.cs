@@ -20,7 +20,7 @@ namespace GisAgent.ArcMap
         private readonly TextBox apiKey = new TextBox { Dock = DockStyle.Fill, UseSystemPasswordChar = true };
         private readonly TextBox provider = new TextBox { Dock = DockStyle.Fill };
         private readonly ComboBox protocol = Choice("openai-completions", "openai-responses", "anthropic-messages", "google-generative-ai", "ollama-chat");
-        private readonly ComboBox thinking = Choice("模型默认", "关闭推理", "低", "中", "高");
+        private readonly ComboBox thinking = Choice("模型默认", "不思考（更快）", "低", "中", "高");
         private readonly ComboBox imageInput = Choice("自动（未知能力按文本处理）", "支持图片输入", "仅文本输入");
         private readonly ComboBox currency = Choice("$ 美元", "¥ 人民币", "€ 欧元");
         private readonly NumericUpDown context = new NumericUpDown { Dock = DockStyle.Fill, Minimum = 4096, Maximum = 2000000, Increment = 1024 };
@@ -173,7 +173,9 @@ namespace GisAgent.ArcMap
         private void ApplyPreset()
         {
             if (loading) return; apiKey.Clear(); protocol.SelectedItem = "openai-completions"; provider.Text = source.SelectedIndex == 2 ? "ollama" : "custom";
-            if (source.SelectedIndex == 2) { url.Text = preset.SelectedIndex == 0 ? "http://127.0.0.1:11434/v1" : "http://127.0.0.1:1234/v1"; apiKey.Clear(); if (preset.SelectedIndex == 0) protocol.SelectedItem = "ollama-chat"; }
+            if (source.SelectedIndex == 2) { url.Text = preset.SelectedIndex == 0 ? "http://127.0.0.1:11434/v1" : "http://127.0.0.1:1234/v1"; apiKey.Clear(); if (preset.SelectedIndex == 0) protocol.SelectedItem = "ollama-chat";
+                // 本地模型在 4GB 级显存上 32k 上下文会溢出到 CPU；16k 更均衡，同时默认关闭思考以尽快出字。
+                if (preset.SelectedIndex == 0) { context.Value = 16384; thinking.SelectedIndex = 1; } }
             else if (source.SelectedIndex == 0 && preset.SelectedIndex == 0) { url.Text = "https://dashscope.aliyuncs.com/compatible-mode/v1"; provider.Text = "alibaba"; }
             else if (source.SelectedIndex == 0 && preset.SelectedIndex == 1) { url.Text = "https://api.deepseek.com/v1"; provider.Text = "deepseek"; }
             else { url.Clear(); provider.Text = source.SelectedIndex == 1 ? "relay" : "custom"; }

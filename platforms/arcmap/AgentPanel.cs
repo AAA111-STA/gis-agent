@@ -1219,7 +1219,7 @@ namespace GisAgent.ArcMap
             modelButton.AccessibleDescription = (string)model?["modelId"] ?? (en ? "Select Model" : "选择模型");
             var caption = (string)model?["modelId"];
             var thinkingMode = ((string)model?["thinking"] ?? "auto").ToLowerInvariant();
-            var thinkingTag = thinkingMode == "none" ? "Off" : thinkingMode == "low" ? "Low" : thinkingMode == "medium" ? "Med" : thinkingMode == "high" ? "High" : "";
+            var thinkingTag = thinkingMode == "none" ? "不思考" : thinkingMode == "low" ? "Low" : thinkingMode == "medium" ? "Med" : thinkingMode == "high" ? "High" : "";
             modelButton.Text = string.IsNullOrEmpty(caption) ? (en ? "Select Model" : "选择模型") : caption + (string.IsNullOrEmpty(thinkingTag) ? "" : " " + thinkingTag) + " ▾";
             hints.SetToolTip(modelButton, modelButton.AccessibleDescription);
             ApplyWidgetPalette();
