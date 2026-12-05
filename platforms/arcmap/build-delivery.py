@@ -1,4 +1,4 @@
-"""Package the native ArcMap UI and locally source-built DeepSeek Harness closure."""
+"""Package the native ArcMap UI and locally source-built agent kernel closure."""
 import argparse
 import hashlib
 import json
@@ -72,7 +72,7 @@ def main():
     platform = Path(__file__).resolve().parent
     project = platform.parents[1]
     runtime = project / 'runtime'
-    source = runtime / 'vendor/deepseek-harness'
+    source = runtime / 'vendor/agent-kernel'
     builds = arc_addin_builds(platform)
     parser = argparse.ArgumentParser()
     parser.add_argument('--deployment', type=Path, required=True,
@@ -86,13 +86,13 @@ def main():
         raise RuntimeError('Use a new empty staging directory; previous evidence is not overwritten.')
     stage = args.stage
     stage.mkdir(parents=True, exist_ok=True)
-    local_files = ('index.mjs', 'deepseek-entry.mjs', 'terminal-gis.mjs', 'cli-bootstrap.mjs',
-                   'package.json', 'package-lock.json', 'README.md', 'deepseek-migration.json', '内核组成与源码复用.md')
-    for name in local_files:
+    for name in ('index.mjs', 'agent-entry.mjs', 'terminal-gis.mjs', 'cli-bootstrap.mjs',
+                 'package.json', 'package-lock.json', 'README.md', 'kernel-migration.json', '内核组成与源码复用.md'):
         destination=stage / name
         if destination.exists():
             destination.unlink()
         shutil.copy2(runtime / name, destination)
+    shutil.copy2(platform / 'THIRD_PARTY_NOTICES.md', stage / 'THIRD_PARTY_NOTICES.md')
     for folder in ('monster-hero', 'host-tools', 'bundled-skills'):
         for path in regular_files(runtime / folder):
             destination = stage / path.relative_to(runtime)
@@ -100,7 +100,7 @@ def main():
                 destination.unlink()
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, destination)
-    cli = stage / 'vendor/deepseek-harness/apps/cli'
+    cli = stage / 'vendor/agent-kernel/apps/cli'
     if not args.reuse_libraries:
         for path in regular_files(args.deployment, ('.git', '.cache')):
             destination = cli / path.relative_to(args.deployment)
@@ -121,10 +121,10 @@ def main():
         for path in regular_files(target, ('node_modules', '.git', '__pycache__', '.cache')):
             stage_file(path, cli / alias.relative_to(args.deployment) / path.relative_to(target))
     if not (cli / 'lib/bin.js').is_file():
-        raise RuntimeError('Harness closure is missing its source-built CLI.')
-    print('Harness closure staged', flush=True)
+        raise RuntimeError('Agent kernel closure is missing its source-built CLI.')
+    print('Agent kernel closure staged', flush=True)
     for name in ('LICENSE', 'MONSTER_HERO_SOURCE.json'):
-        target = stage / 'vendor/deepseek-harness' / name
+        target = stage / 'vendor/agent-kernel' / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / name, target)
     # A map of all delivered source-built JS makes the selected execution closure reviewable.
@@ -158,8 +158,8 @@ def main():
         if not original.is_file() or digest(path)!=digest(original):
             raise RuntimeError('Delivered JS differs from local source build: '+str(path))
         built[path.relative_to(stage).as_posix()]=digest(path)
-    metadata = {'engine': 'deepseek-harness', 'revision': REVISION, 'version': VERSION,
-                'entry': 'index.mjs', 'launcher': 'vendor/deepseek-harness/apps/cli/lib/bin.js',
+    metadata = {'engine': 'monster-hero-agent', 'upstreamKernel': 'deepseek-harness', 'revision': REVISION, 'version': VERSION,
+                'entry': 'index.mjs', 'launcher': 'vendor/agent-kernel/apps/cli/lib/bin.js',
                 'ui': 'existing native ArcMap UI', 'builtFiles': built}
     (stage / 'monster-build.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
     print('Build metadata recorded: '+str(len(built))+' JS files', flush=True)
@@ -192,7 +192,7 @@ def main():
                 archive.write(path, 'node/' + path.relative_to(node).as_posix())
             archive.writestr('node/gis-agent-runtime-install.json', json.dumps({**ownership, 'component': 'node'}))
     print('Runtime archive written', flush=True)
-    with ZipFile(delivery / 'GISAgent-DeepSeek-Source.zip', 'w', ZIP_DEFLATED) as archive:
+    with ZipFile(delivery / 'GISAgent-Agent-Kernel-Source.zip', 'w', ZIP_DEFLATED) as archive:
         for path in regular_files(runtime, ('node_modules', '.git', 'lib', 'dist', 'toolchain', '__pycache__', 'vendor', '.turbo', '.cache', '.venv')):
             if path.suffix not in ('.pyc', '.tsbuildinfo', '.zip', '.tgz', '.gz'):
                 archive.write(path, path.relative_to(project).as_posix())
@@ -200,7 +200,7 @@ def main():
             path=source / name
             if name and path.is_file() and not path.is_symlink():
                 archive.write(path,path.relative_to(project).as_posix())
-        for name in ('tests/runtime-contract.test.mjs','docs/集成约定.md','docs/DeepSeek迁移工作记录.md'):
+        for name in ('tests/runtime-contract.test.mjs','docs/集成约定.md','docs/内核迁移工作记录.md'):
             archive.write(project / name,name)
     print('Source archive written', flush=True)
     # 每个 Desktop 版本保留独立构建；根目录副本沿用最高版本，兼容既有单文件安装包与校验脚本。
@@ -217,7 +217,7 @@ def main():
     (delivery / 'addins.json').write_text(
         json.dumps({'addins': addin_paths}, indent=2) + '\n', encoding='utf-8')
     shutil.copy2(platform / 'out/GisAgent.Raster.win-x64.zip', delivery / 'GisAgent.Raster.win-x64.zip')
-    documents = ('安装说明.md', '终端工作区与会话管理.md', '任务过程与动态结果.md', 'GIS任务理解与澄清.md', 'DeepSeek内核迁移与验收.md', '科研图表工作台.md')
+    documents = ('安装说明.md', '终端工作区与会话管理.md', '任务过程与动态结果.md', 'GIS任务理解与澄清.md', '内核迁移与验收.md', '科研图表工作台.md')
     for name in ('Install-ArcMap.ps1', 'Install-ArcMap.cmd', 'Install-Directory.ps1', 'ArcMap-Version.ps1', 'Uninstall-ArcMap.ps1', 'Uninstall-ArcMap.cmd', 'Open-GISAgentLink.ps1', *documents):
         shutil.copy2(platform / name, delivery / name)
     setup = (project / 'installer/Runtime-Setup.ps1').read_text(encoding='utf-8-sig')
@@ -236,7 +236,8 @@ def main():
     write_zip(delivery / 'GISAgent-ArcMap-Source.zip', ((path, path.relative_to(project).as_posix()) for path in regular_files(platform, ('out', 'bin', 'obj', '__pycache__')) if path.suffix != '.pyc'))
     manifest = {'product': 'Monster Hero GIS Agent for ArcMap', 'version': VERSION,
                 'host': 'ArcMap ' + '/'.join(builds), 'addins': addin_paths,
-                'agentEngine': 'deepseek-harness', 'agentRevision': REVISION, 'node': '24.22.3',
+                'agentEngine': 'monster-hero-agent', 'agentRevision': REVISION,
+                'upstreamKernel': 'deepseek-harness', 'node': '24.22.3',
                 'rasterEngine': 'Rasterio 1.5.0 / GDAL 3.12.1', 'entry': 'Install-ArcMap.cmd',
                 'buildMetadataSha256': digest(stage / 'monster-build.json'), 'nativeUiPreserved': True}
     (delivery / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')

@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-for(const api of ['openai-completions','openai-responses','ollama-chat','anthropic-messages','google-generative-ai'])test('DeepSeek source profile runs a real multi-step host tool loop: '+api,{timeout:40000},async t=>{
+for(const api of ['openai-completions','openai-responses','ollama-chat','anthropic-messages','google-generative-ai'])test('Monster Hero agent kernel runs a real multi-step host tool loop: '+api,{timeout:40000},async t=>{
   const root=await mkdtemp(join(tmpdir(),'monster-dsh-'));t.after(()=>rm(root,{recursive:true,force:true}));const requests=[];
   const server=createServer(async(req,res)=>{
     const bytes=[];for await(const part of req)bytes.push(part);const body=JSON.parse(Buffer.concat(bytes));requests.push(body);
@@ -40,7 +40,7 @@ for(const api of ['openai-completions','openai-responses','ollama-chat','anthrop
   }});
   const wait=predicate=>{const value=events.find(predicate);return value?Promise.resolve(value):new Promise(resolve=>waiters.push({test:predicate,resolve}));};
   async function command(value){const answer=new Promise(resolve=>pending.set(value.id,resolve));send(value);const result=await answer;assert.equal(result.success,true,JSON.stringify(result));return result.result;}
-  assert.equal((await wait(value=>value.event==='ready')).engine,'deepseek-harness');
+  assert.equal((await wait(value=>value.event==='ready')).engine,'monster-hero-agent');
   await command({id:'init',type:'initialize',project:{researchRoot:root},permissions:{mode:'full',root},tools:[{name:'gis_project_context',description:'Read actual map context',parameters:{type:'object',properties:{}}}]});
   await command({id:'model',type:'configure_model',model:{provider:'fixture',modelId:'fixture',api,baseUrl:'http://127.0.0.1:'+server.address().port+'/v1',contextWindow:32768,maxTokens:1024}});
   await command({id:'prompt',type:'prompt',text:'检查当前 GIS 工程，告诉我有几个图层。'});

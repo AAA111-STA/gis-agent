@@ -1,5 +1,5 @@
 /** Request projections and configured prices; never infer capabilities from a relay alias. */
-import {LlmError,projectOffloadedImages,offloadedImageText} from './deepseek.mjs';
+import {LlmError,projectOffloadedImages,offloadedImageText} from './kernel.mjs';
 
 export function imageTarget(image) {
   const scale=Math.min(1,2048/Math.max(image.width,image.height));

@@ -35,8 +35,8 @@ namespace GisAgent.ArcMap
             Add(shells);
             foreach (var agent in AgentCliCatalog.Agents) {
                 var path = AgentCliCatalog.Find((string)agent["id"]);
-                var isDeepSeek = (string)agent["id"] == "dsh";
-                var row = new Panel { Height = isDeepSeek ? 134 : 96, Margin = new Padding(0, 0, 0, 12), BackColor = SystemColors.Control };
+                var isKernel = (string)agent["id"] == "dsh";
+                var row = new Panel { Height = isKernel ? 134 : 96, Margin = new Padding(0, 0, 0, 12), BackColor = SystemColors.Control };
                 var label = new Label { Text = (string)agent["name"] + " · " + (path == null ? "未安装" : "已检测到"), AutoEllipsis = true, Location = new Point(12, 10), Height = 23, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
                 var detail = new Label { Text = path ?? (string)agent["note"] ?? "使用各自的官方账号或模型配置登录。", ForeColor = SystemColors.GrayText, AutoEllipsis = true, Location = new Point(12, 34), Height = 20, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
                 var buttons = new FlowLayoutPanel { Location = new Point(8, 58), Height = 31, AutoSize = true, WrapContents = false };
@@ -45,7 +45,7 @@ namespace GisAgent.ArcMap
                 var choose = new Button { Text = "选择路径…", AutoSize = true }; choose.Click += (_, e) => Choose(agent);
                 var help = new Button { Text = "使用说明", AutoSize = true }; help.Click += (_, e) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo((string)agent["docs"]) { UseShellExecute = true });
                 buttons.Controls.Add(start); buttons.Controls.Add(choose); buttons.Controls.Add(help);
-                if (isDeepSeek) { var web = new Button { Text = "打开本地页面", AutoSize = true }; web.Click += (_, e) => open(new WorkspaceBrowser(new Uri((string)agent["webUrl"])), "DeepSeek Harness"); var config = new Button { Text = "GIS连接配置…", AutoSize = true }; config.Click += (_, e) => ShowBridgeConfiguration(); var extra = new FlowLayoutPanel { Location = new Point(8, 92), Height = 32, AutoSize = true }; extra.Controls.Add(web); extra.Controls.Add(config); row.Controls.Add(extra); }
+                if (isKernel) { var web = new Button { Text = "打开本地页面", AutoSize = true }; web.Click += (_, e) => open(new WorkspaceBrowser(new Uri((string)agent["webUrl"])), "高级内核终端"); var config = new Button { Text = "GIS连接配置…", AutoSize = true }; config.Click += (_, e) => ShowBridgeConfiguration(); var extra = new FlowLayoutPanel { Location = new Point(8, 92), Height = 32, AutoSize = true }; extra.Controls.Add(web); extra.Controls.Add(config); row.Controls.Add(extra); }
                 row.Controls.Add(label); row.Controls.Add(detail); row.Controls.Add(buttons);
                 row.Resize += (_, e) => { label.Width = detail.Width = Math.Max(30, row.Width - 24); }; Add(row);
             }
@@ -89,8 +89,8 @@ namespace GisAgent.ArcMap
         private void ShowBridgeConfiguration()
         {
             try { var values = EnvironmentValues(); var config = new JObject { ["serverName"] = "gis_agent", ["transport"] = "stdio", ["command"] = values["GIS_AGENT_NODE"], ["args"] = new JArray(values["GIS_AGENT_MCP_ENTRY"]), ["env"] = new JObject { ["GIS_AGENT_PIPE"] = values["GIS_AGENT_PIPE"] }, ["toolCallTimeoutMs"] = 900000 };
-                using (var dialog = new Form { Text = "DeepSeek Harness · 当前GIS连接配置", ClientSize = new Size(580, 410), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false }) {
-                    var note = new Label { Dock = DockStyle.Top, Height = 66, Padding = new Padding(10), Text = "在已启动的DeepSeek Harness设置中添加一个stdio MCP服务器。此配置对应当前GIS面板，关闭面板后连接失效；新开面板需要重新复制。" };
+                using (var dialog = new Form { Text = "高级内核终端 · 当前GIS连接配置", ClientSize = new Size(580, 410), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false }) {
+                    var note = new Label { Dock = DockStyle.Top, Height = 66, Padding = new Padding(10), Text = "在已启动的智能体内核设置中添加一个stdio MCP服务器。此配置对应当前GIS面板，关闭面板后连接失效；新开面板需要重新复制。" };
                     var text = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, Text = config.ToString() }; var copy = new Button { Text = "复制当前配置", Dock = DockStyle.Bottom, Height = 34 }; copy.Click += (_, e) => Clipboard.SetText(config.ToString()); dialog.Controls.Add(text); dialog.Controls.Add(copy); dialog.Controls.Add(note); dialog.ShowDialog(this);
                 }
             } catch (Exception error) { MessageBox.Show(this, error.Message, "GIS连接配置"); }

@@ -1,8 +1,8 @@
-/** Native UI JSONL adapter; all reasoning and tool continuation run in DeepSeek Harness. */
+/** Native UI JSONL adapter; all reasoning and tool continuation run in the Monster Hero agent kernel. */
 import {randomUUID} from 'node:crypto';
 import {resolve,join,dirname,relative,sep,isAbsolute} from 'node:path';
 import {mkdir,readFile,writeFile,stat} from 'node:fs/promises';
-import {installModelSelection,createUserMessage,buildForkSeed} from './deepseek.mjs';
+import {installModelSelection,createUserMessage,buildForkSeed} from './kernel.mjs';
 import {MonsterModelAdapter} from './provider.mjs';
 import {Permissions} from '../host-tools/permissions.mjs';
 import {fileDeleteTool} from '../host-tools/delete-files.mjs';
@@ -17,6 +17,10 @@ import {configuredCost,validateCost} from './model-capabilities.mjs';
 
 export const name='monster-hero-native';
 export const inject=['agents','llm','tools','sessions','skills','attachments','workingDirectory','sessionQuery','loader'];
+
+// 新会话使用产品自己的内核标识；旧版会话文件仍允许以 legacy 标识读取，避免升级后历史记录丢失。
+const ENGINE='monster-hero-agent';
+const LEGACY_ENGINE='deepseek-harness';
 
 const jsonOutput={schema:{},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]};
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -36,7 +40,7 @@ export function apply(ctx) {
   const extensions=new MonsterExtensions(ctx);
   const userTerminal=new NativeTerminal((name,fields)=>event(name,fields));
   ctx.llm.registerAdapter(['monster-model'],new MonsterModelAdapter(()=>model??{},()=>ctx.attachments));
-  const sessionState=()=>({sessionId,file:sessionFile,engine:'deepseek-harness',messages:handle?.agent.session.seq??0,cwd:workingDirectory,workspaceSource});
+  const sessionState=()=>({sessionId,file:sessionFile,engine:ENGINE,messages:handle?.agent.session.seq??0,cwd:workingDirectory,workspaceSource});
   async function selectWorkspace(command,marker) {
     if(command.project?.researchRoot){workingDirectory=resolve(command.project.researchRoot);workspaceSource='associated_project';}
     else if(command.project?.projectFile){workingDirectory=dirname(resolve(command.project.projectFile));workspaceSource='gis_project_directory';}
@@ -49,7 +53,7 @@ export function apply(ctx) {
   async function markerFor(id) {
     const storage=resolve(initialization.storage?.directory??join(process.env.DSH_HOME,'native-sessions'));await mkdir(storage,{recursive:true});
     const file=join(storage,id+'.monster.json');
-    await writeState(file,{engine:'deepseek-harness',sessionId:id,cwd:workingDirectory});return file;
+    await writeState(file,{engine:ENGINE,sessionId:id,cwd:workingDirectory});return file;
   }
   const saveSession=async()=>{sessionFile=await markerFor(sessionId);};
   async function readMarker(file) {
@@ -57,7 +61,7 @@ export function apply(ctx) {
     if(distance==='..'||distance.startsWith('..'+sep)||isAbsolute(distance)||!/^monster-[a-f0-9-]+\.monster\.json$/u.test(distance))throw new Error('会话文件不在本插件会话目录中。');
     if((await stat(path)).size>65536)throw new Error('会话索引文件过大。');
     const marker=JSON.parse(await readFile(path,'utf8'));
-    if(marker.engine!=='deepseek-harness'||typeof marker.sessionId!=='string'||distance!==marker.sessionId+'.monster.json')throw new Error('会话文件格式不兼容。');
+    if((marker.engine!==ENGINE&&marker.engine!==LEGACY_ENGINE)||typeof marker.sessionId!=='string'||distance!==marker.sessionId+'.monster.json')throw new Error('会话文件格式不兼容。');
     return marker;
   }
   ctx.on('llm/stream',async function*(options,next){
@@ -69,7 +73,7 @@ export function apply(ctx) {
       inputComplete:(run?.reportedRequests??0)===(run?.requests??0),requests:run?.requests??1,loopRequests:run?.loopRequests??0,compactionRequests:run?.compactionRequests??0,
       precision,local:model?.serviceType==='local'||model?.api==='ollama-chat',serviceType:model?.serviceType,
       tokensPerSecond:(model?.serviceType==='local'||model?.api==='ollama-chat')?output/Math.max(.001,((run?.requestMs??0)+Date.now()-started)/1000):undefined,rateBasis:'model_request_duration',context:contextState(),
-      // 缓存命中率同样以 Harness 上报的 usage 为准，UI 的“缓存命中”与诊断提示读取该字段。
+      // 缓存命中率同样以内核上报的 usage 为准，UI 的“缓存命中”与诊断提示读取该字段。
       ...(run?.cache>0&&run?.input>0?{loopStats:{cacheHitRatePct:100*run.cache/run.input}}:{})});
     if(!compacting)event('model_request_start',{requestId,model:options.model,provider:model?.provider});
     let generated=0,reported=false,lastMetric=0;
@@ -114,7 +118,7 @@ export function apply(ctx) {
     const deletion=fileDeleteTool(cwd,storage,value=>value);
     register({...deletion,output:jsonOutput,execute:(args,execution)=>deletion.execute(String(execution.callId),args,execution.signal)});
     for(const tool of generalTools(cwd))register({...tool,output:jsonOutput});
-    register({name:'tool_search',description:'Discover and activate additional tools by name or capability. Includes GIS, installed MCP plugins and native Harness tools. Read the returned actual schemas, then call the selected tool. Use English search terms or exact names if needed.',
+    register({name:'tool_search',description:'Discover and activate additional tools by name or capability. Includes GIS, installed MCP plugins and native kernel tools. Read the returned actual schemas, then call the selected tool. Use English search terms or exact names if needed.',
       parameters:{type:'object',required:['query'],properties:{query:{type:'string'},limit:{type:'integer',minimum:1,maximum:12}}},output:jsonOutput,
       execute:async args=>{
         const terms=args.query.toLowerCase().split(/\s+/u).filter(Boolean),catalog=ctx.tools.getAll();
@@ -264,7 +268,7 @@ export function apply(ctx) {
           child=await ctx.agents.create({sessionId:id,seed:buildForkSeed(observation.events,observation.cursor),inheritedEventCount:observation.cursor+1,
             parentSource:{sessionId:parent.id,endSeq:observation.cursor+1},meta:{cwd:workingDirectory,parentSession:parent.id,isSeeded:true},
             agentOptions:{provider:'monster-model',model:model.modelId,maxTokens:model.maxTokens},setup:agentCtx=>{installModelSelection(agentCtx);}});
-          await ctx.sessions.flush(child.agent.session);const file=await markerFor(id);return response(command.id,{sessionId:id,file,parentFile:sessionFile,engine:'deepseek-harness'});
+          await ctx.sessions.flush(child.agent.session);const file=await markerFor(id);return response(command.id,{sessionId:id,file,parentFile:sessionFile,engine:ENGINE});
         }finally{if(child)await child.dispose();observation[Symbol.dispose]();}
       }
       case 'list_tools':return response(command.id,{tools:ctx.tools.getAll().map(tool=>({name:tool.name,description:tool.description,parameters:tool.parameters}))});
@@ -277,9 +281,9 @@ export function apply(ctx) {
       case 'install_mcp':return response(command.id,await extensions.installMcp(command.package));
       case 'set_mcp_enabled':return response(command.id,await extensions.setMcp(command.name,command.enabled));
       case 'remove_mcp':return response(command.id,await extensions.removeMcp(command.name));
-      case 'diagnostics':return response(command.id,{engine:'deepseek-harness',revision:'841f76d3c51966375ebed9b25512ebce4ac02079',sessionId,running:Boolean(run),contextTokens:handle?ctx.get('tokenMeter')?.measure(handle.agent.session).totalTokens:undefined,compactionActive:Boolean(ctx.get('compaction'))});
+      case 'diagnostics':return response(command.id,{engine:ENGINE,revision:'841f76d3c51966375ebed9b25512ebce4ac02079',sessionId,running:Boolean(run),contextTokens:handle?ctx.get('tokenMeter')?.measure(handle.agent.session).totalTokens:undefined,compactionActive:Boolean(ctx.get('compaction'))});
       case 'shutdown':closed=true;handle?.agent.cancel({kind:'user'});permissions.cancel();await userTerminal.abort();if(handle){await handle.agent.whenIdle();await ctx.sessions.flush(handle.agent.session);await handle.dispose();}await extensions.close();if(command.id!=null)response(command.id,{closed:true});process.stdin.pause();return ctx.get('appExit')(0);
-      default:throw new Error('DeepSeek 迁移尚未接入此命令：'+command.type);
+      default:throw new Error('智能体内核尚未接入此命令：'+command.type);
     }
   }
   let parts=[],size=0,discard=false;
@@ -295,6 +299,6 @@ export function apply(ctx) {
   const end=()=>{if(!closed){handle?.agent.cancel({kind:'user'});permissions.cancel();sequence=sequence.then(()=>dispatch({type:'shutdown'})).catch(error=>{process.stderr.write(error.message+'\n');ctx.get('appExit')(1);});}};
   ctx.effect(()=>{process.stdin.on('data',input);process.stdin.on('end',end);return()=>{process.stdin.off('data',input);process.stdin.off('end',end);permissions.cancel();for(const value of pending.values())value.reject(new Error('运行组件关闭。'));pending.clear();};});
   void ctx.loader.await().then(()=>{
-    if(closed)return;send({type:'event',event:'ready',protocolVersion:1,engine:'deepseek-harness',product:'Monster Hero GIS Agent',revision:'841f76d3c51966375ebed9b25512ebce4ac02079'});
+    if(closed)return;send({type:'event',event:'ready',protocolVersion:1,engine:ENGINE,product:'Monster Hero GIS Agent',revision:'841f76d3c51966375ebed9b25512ebce4ac02079'});
   });
 }

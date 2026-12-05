@@ -1,6 +1,6 @@
-/** Additional provider wire formats expressed in DeepSeek's streaming vocabulary. */
+/** Additional provider wire formats expressed in the agent kernel's streaming vocabulary. */
 import {randomUUID} from 'node:crypto';
-import {LlmError,attributionHeaders} from './deepseek.mjs';
+import {LlmError,attributionHeaders} from './kernel.mjs';
 import {modelPost as post} from './model-http.mjs';
 import {readReplay,replayEnvelope} from './provider-replay.mjs';
 import {imageVersion} from './model-capabilities.mjs';

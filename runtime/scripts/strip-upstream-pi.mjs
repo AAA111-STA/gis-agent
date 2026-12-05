@@ -1,9 +1,9 @@
-/** Remove the optional Pi integration from the vendored DeepSeek source fork. */
+/** Remove the optional Pi integration from the vendored agent kernel source fork. */
 import {readFile,writeFile,readdir,stat} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {join,resolve} from 'node:path';
-const root=fileURLToPath(new URL('../vendor/deepseek-harness/',import.meta.url));
+const root=fileURLToPath(new URL('../vendor/agent-kernel/',import.meta.url));
 const ts=createRequire(join(root,'package.json'))('typescript');
 const retired=new Set(['@deepseek-ai/dsh-llm-pi-ai','@deepseek-ai/dsh-experimental-subagent-oar','@deepseek-ai/dsh-experimental-tool-subagent-oar','@botiverse/oar']);
 async function edit(path,transform){const file=join(root,path),before=await readFile(file,'utf8'),after=transform(before);if(after!==before)await writeFile(file,after);}
@@ -34,5 +34,5 @@ await edit('packages/session/session-title-first-prompt-llm/tests/loader-composi
   for(const [start,end] of ranges.sort((a,b)=>b[0]-a[0]))text=text.slice(0,start)+text.slice(end);
   return text.split(/\r?\n/u).filter(line=>!line.includes('LlmPiAi')&&!line.includes('llm-pi-ai/tests/mock-server')&&!line.includes('await closeMockServers()')).join('\n');
 });
-await writeFile(join(root,'MONSTER_HERO_SOURCE.json'),JSON.stringify({upstream:'https://github.com/deepseek-ai/deepseek-harness',revision:'841f76d3c51966375ebed9b25512ebce4ac02079',license:'MIT',changes:['Remove the optional Pi adapter and its direct dependencies, worker stubs and provider-only integration test.','Preserve DeepSeek Agent Loop source; Monster Hero uses a native dsh profile plugin.']},null,2)+'\n');
-process.stdout.write('Updated DeepSeek source manifests and optional-provider references.\n');
+await writeFile(join(root,'MONSTER_HERO_SOURCE.json'),JSON.stringify({upstream:'https://github.com/deepseek-ai/deepseek-harness',revision:'841f76d3c51966375ebed9b25512ebce4ac02079',license:'MIT',changes:['Remove the optional Pi adapter and its direct dependencies, worker stubs and provider-only integration test.','Preserve upstream Agent Loop source; Monster Hero uses a native kernel profile plugin.']},null,2)+'\n');
+process.stdout.write('Updated agent kernel source manifests and optional-provider references.\n');

@@ -1,9 +1,9 @@
-/** Installed skills and MCP lifecycle, backed by DeepSeek's native registries. */
+/** Installed skills and MCP lifecycle, backed by the agent kernel's native registries. */
 import {readFile,mkdir,lstat,readdir,cp,rm,realpath,rename} from 'node:fs/promises';
 import {resolve,join,relative,isAbsolute,dirname,basename,sep} from 'node:path';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {McpClientHost,parseYaml as parse} from './deepseek.mjs';
+import {McpClientHost,parseYaml as parse} from './kernel.mjs';
 import {writeState} from './storage.mjs';
 import {stopTree} from './terminal.mjs';
 

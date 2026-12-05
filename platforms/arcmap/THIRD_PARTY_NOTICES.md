@@ -15,15 +15,17 @@ Windows ConPTY APIs. Microsoft.Web.WebView2 1.0.4370.26 supplies the browser
 control and native loader; its SDK license and the signed Microsoft Evergreen
 bootstrapper source/hash record are in vendor/webview2/. A machine without the
 Evergreen Runtime needs internet access for the bootstrapper dependency install.
-The embedded Monster Hero Agent core redistributes a local source build of
-DeepSeek Harness 0.2.3-alpha.3 (MIT), upstream revision
-841f76d3c51966375ebed9b25512ebce4ac02079. Its source archive, original license,
-modification record and locally built runtime closure accompany the release.
+The embedded Monster Hero Agent Kernel includes a local source build of
+DeepSeek Harness 0.2.3-alpha.3 (MIT), Copyright (c) 2026 DeepSeek, upstream
+revision 841f76d3c51966375ebed9b25512ebce4ac02079. Its source archive, original
+license, modification record and locally built runtime closure accompany the
+release. The upstream package identifiers and license are retained; the
+product name and user-facing branding are Monster Hero.
 Node.js and the runtime's basic third-party libraries retain their bundled
 licenses. The native ArcMap interface is this project's existing interface.
 
 Separately launched terminal tools (Codex, Claude Code, Gemini CLI and the
-user's standalone DeepSeek CLI) are installed and authenticated by the user.
+user's standalone upstream kernel CLI) are installed and authenticated by the user.
 Their accounts, licenses and service terms remain separate from this embedded core.
 
 The ArcMap application reference and saved MXD detection follow the ArcObjects
@@ -61,8 +63,9 @@ The separate runtime/source archives additionally contain:
 
 - Pi 1.6.0 (MIT), commit faac585884ae2c013a6b1400f3e9e77f10b34bac, including the
   modified GIS core and the Pi MCP/Skill implementations.
-- Selected DeepSeek Harness source and adapted code (MIT, Copyright 2026
-  DeepSeek), commit 4b399c39a6d1479cd84ca591b4d7c88e24d38a96.
+- DeepSeek Harness (MIT, Copyright (c) 2026 DeepSeek), commit
+  841f76d3c51966375ebed9b25512ebce4ac02079. The full MIT text is reproduced
+  below and is also shipped as runtime/vendor/agent-kernel/LICENSE.
 - Selected OpenAI Codex source and JavaScript ports (Apache-2.0, Copyright 2025
   OpenAI), commit afe555b9d3e95b4f58b247212565070f1555bc5d. LICENSE and NOTICE
   accompany the actual runtime as well as the source archive.

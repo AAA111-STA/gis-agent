@@ -14,7 +14,7 @@ namespace GisAgent.ArcMap
             new JObject { ["id"] = "codex", ["name"] = "Codex", ["package"] = "@openai/codex", ["docs"] = "https://developers.openai.com/codex/cli/" },
             new JObject { ["id"] = "claude", ["name"] = "Claude Code", ["package"] = "@anthropic-ai/claude-code", ["docs"] = "https://code.claude.com/docs/en/setup" },
             new JObject { ["id"] = "gemini", ["name"] = "Gemini CLI", ["package"] = "@google/gemini-cli", ["docs"] = "https://geminicli.com/docs/get-started/installation/" },
-            new JObject { ["id"] = "dsh", ["name"] = "DeepSeek Harness", ["package"] = "@deepseek-ai/dsh", ["docs"] = "https://github.com/deepseek-ai/deepseek-harness", ["arguments"] = "web --no-open", ["webUrl"] = "http://127.0.0.1:3080", ["note"] = "终端启动本地Web服务，再打开本地页面。" },
+            new JObject { ["id"] = "dsh", ["name"] = "高级内核终端", ["package"] = "@deepseek-ai/dsh", ["docs"] = "https://github.com/deepseek-ai/deepseek-harness", ["arguments"] = "web --no-open", ["webUrl"] = "http://127.0.0.1:3080", ["note"] = "终端启动本地内核 Web 服务，再打开本地页面。" },
         };
         internal static string Find(string id)
         {

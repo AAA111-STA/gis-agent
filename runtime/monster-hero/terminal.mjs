@@ -1,4 +1,4 @@
-/** Explicit user terminal commands; model shell tools remain owned by DeepSeek Harness. */
+/** Explicit user terminal commands; model shell tools remain owned by the agent kernel. */
 import {spawn} from 'node:child_process';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';

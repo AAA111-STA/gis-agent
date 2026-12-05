@@ -1,5 +1,5 @@
 /** Bounded provider-error decoding; never echo a proxy response body or credentials. */
-import {LlmError,attributionHeaders} from './deepseek.mjs';
+import {LlmError,attributionHeaders} from './kernel.mjs';
 import {modelConnectionError} from '../host-tools/model-discovery.mjs';
 export async function modelPost(url,body,headers,signal) {
   let response;

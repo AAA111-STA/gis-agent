@@ -59,7 +59,7 @@ namespace GisAgent.ArcMap
             menu.Items.Add("设置…", null, async (_, e) => await ShowSettings()).Enabled = !busy;
             menu.Items.Add("终端与智能体…", null, (_, e) => GetWorkspace().OpenTerminal());
             menu.Items.Add("帮助", null, (_, e) => {
-                var text = "Monster Hero GIS Agent 是 ArcMap 内嵌智能体。\n\n顶部：新任务、对话菜单、导出、输出与来源、标签页。\n左下角：设置。\nEnter发送，Shift+Enter换行；Ctrl+Shift+B显示标签页。\n\n终端中的Codex、Claude Code、Gemini CLI使用各自的安装和账号。DeepSeek Harness通过终端启动本地Web界面。\n外部CLI自身的文件／Shell权限由它管理，当前ArcMap工具仍经过插件批准检查。";
+                var text = "Monster Hero GIS Agent 是 ArcMap 内嵌智能体。\n\n顶部：新任务、对话菜单、导出、输出与来源、标签页。\n左下角：设置。\nEnter发送，Shift+Enter换行；Ctrl+Shift+B显示标签页。\n\n终端中的Codex、Claude Code、Gemini CLI使用各自的安装和账号。高级内核终端可在终端启动本地Web界面。\n外部CLI自身的文件／Shell权限由它管理，当前ArcMap工具仍经过插件批准检查。";
                 MessageBox.Show(this, text, "Monster Hero GIS Agent 帮助", MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
             menu.Items.Add("关于", null, (_, e) => MessageBox.Show(this, ProductBrand.Name + " " + typeof(AgentPanel).Assembly.GetName().Version + "\nArcMap · Monster Hero Agent Loop 本地内核\n外部智能体通过交互终端启动。", "关于Monster Hero GIS Agent"));

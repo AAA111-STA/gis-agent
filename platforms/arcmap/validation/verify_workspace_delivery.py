@@ -22,22 +22,22 @@ def main():
         assert outer.testzip() is None
         prefix=args.package.stem+'/'
         manifest=json.loads(outer.read(prefix+'manifest.json'))
-        assert manifest['agentEngine']=='deepseek-harness' and manifest['nativeUiPreserved'] is True
+        assert manifest['agentEngine']=='monster-hero-agent' and manifest['nativeUiPreserved'] is True
         assert manifest['agentRevision']=='841f76d3c51966375ebed9b25512ebce4ac02079'
         for line in outer.read(prefix+'SHA256SUMS.txt').decode().splitlines():
             digest,name=line.split('  ',1)
             assert sha(outer.read(prefix+name))==digest,name
-        with ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-Runtime-win-x64.zip'))) as runtime, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-DeepSeek-Source.zip'))) as source, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-ArcMap.esriAddIn'))) as addin, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-ArcMap-Source.zip'))) as native:
+        with ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-Runtime-win-x64.zip'))) as runtime, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-Agent-Kernel-Source.zip'))) as source, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-ArcMap.esriAddIn'))) as addin, ZipFile(io.BytesIO(outer.read(prefix+'GISAgent-ArcMap-Source.zip'))) as native:
             for archive in (runtime,source,addin,native):
                 assert len(archive.namelist())==len(set(archive.namelist())), 'Duplicate ZIP entries'
                 assert archive.testzip() is None
             metadata=json.loads(runtime.read('runtime/monster-build.json'))
             assert sha(runtime.read('runtime/monster-build.json'))==manifest['buildMetadataSha256']
-            assert metadata['engine']=='deepseek-harness' and metadata['revision']==manifest['agentRevision']
+            assert metadata['engine']=='monster-hero-agent' and metadata['upstreamKernel']=='deepseek-harness' and metadata['revision']==manifest['agentRevision']
             for name,digest in metadata['builtFiles'].items():
                 assert sha(runtime.read('runtime/'+name))==digest,name
-            assert 'runtime/vendor/deepseek-harness/packages/core/agent-loop/src/index.ts' in source.namelist()
-            assert 'runtime/vendor/deepseek-harness/LICENSE' in source.namelist()
+            assert 'runtime/vendor/agent-kernel/packages/core/agent-loop/src/index.ts' in source.namelist()
+            assert 'runtime/vendor/agent-kernel/LICENSE' in source.namelist()
             for name in runtime.namelist():
                 assert '/vendor/pi/' not in name and '/llm-pi-ai/' not in name and '/@earendil-works/' not in name, name
                 if name.endswith('/package.json'):
@@ -48,7 +48,7 @@ def main():
             for archive in (runtime,source,native):
                 for name in archive.namelist():
                     assert Path(name).name not in {'arcmap-model.json','arcmap-models.json','preferences.json','trusted-projects.json','work-projects.json','weather-cache.json'},name
-            for name in ('index.mjs','deepseek-entry.mjs','terminal-gis.mjs','cli-bootstrap.mjs','monster-hero/plugin.mjs','monster-hero/provider.mjs','monster-hero/native-protocols.mjs','monster-hero/model-capabilities.mjs','host-tools/permissions.mjs'):
+            for name in ('index.mjs','agent-entry.mjs','terminal-gis.mjs','cli-bootstrap.mjs','monster-hero/plugin.mjs','monster-hero/provider.mjs','monster-hero/kernel.mjs','monster-hero/native-protocols.mjs','monster-hero/model-capabilities.mjs','host-tools/permissions.mjs'):
                 expected=(project / 'runtime' / name).read_bytes()
                 assert runtime.read('runtime/'+name)==source.read('runtime/'+name)==expected,name
             config=addin.read('Config.xml').decode('utf-8-sig')

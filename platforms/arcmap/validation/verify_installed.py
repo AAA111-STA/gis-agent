@@ -55,7 +55,7 @@ def main():
                     assert sha(read_bytes(cache / name.removeprefix('Install/'))) == sha(native.read(name)), name
                     native_count += 1
             core = json.loads((root / 'runtime/monster-build.json').read_text())
-            assert core['engine'] == manifest['agentEngine'] == 'deepseek-harness'
+            assert core['engine'] == manifest['agentEngine'] == 'monster-hero-agent'
             assert core['revision'] == manifest['agentRevision']
             assert not (root / 'runtime/vendor/pi').exists()
             assert (root / 'Open-GISAgentLink.ps1').read_bytes() == package.read(prefix + 'Open-GISAgentLink.ps1')

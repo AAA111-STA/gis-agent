@@ -1,4 +1,4 @@
-/** Start the locally built DeepSeek CLI profile used by Monster Hero's native UI. */
+/** Start the locally built agent kernel profile used by Monster Hero's native UI. */
 import {mkdir,readFile} from 'node:fs/promises';
 import {writeState} from './monster-hero/storage.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -27,7 +27,7 @@ const patch=[
   {insert:[{id:'monster-hero-native',name:plugin}]},
 ];
 await writeState(join(profile,'cordis.patch.yml'),patch);
-const cli=join(root,'vendor','deepseek-harness','apps','cli','lib','bin.js');
+const cli=join(root,'vendor','agent-kernel','apps','cli','lib','bin.js');
 await readFile(cli);
 process.env.DSH_HOME=home;process.env.DSH_USER_AGENT_SUFFIX='monster-hero-gis/0.10.0';
 process.argv=[process.execPath,cli,'--profile','monster-hero'];

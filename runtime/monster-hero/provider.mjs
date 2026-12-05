@@ -1,5 +1,5 @@
-/** Provider wire translation only; DeepSeek Harness owns the Agent Loop. */
-import {LlmAdapter, LlmError, attributionHeaders} from './deepseek.mjs';
+/** Provider wire translation only; the agent kernel owns the Agent Loop. */
+import {LlmAdapter, LlmError, attributionHeaders} from './kernel.mjs';
 import {readReplay,replayEnvelope} from './provider-replay.mjs';
 import {streamOllama,streamAnthropic,streamGoogle} from './native-protocols.mjs';
 import {modelPost} from './model-http.mjs';
@@ -21,7 +21,7 @@ function responseInput(messages,connection,versions) {
   });
 }
 
-/** Translate durable Harness messages without inventing tools or user inputs. */
+/** Translate durable kernel messages without inventing tools or user inputs. */
 export function chatMessages(messages,versions=new Map()) {
   return messages.flatMap(message=>{
     const row={role:message.role,content:textOf(message.content)};

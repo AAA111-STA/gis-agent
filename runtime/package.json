@@ -1,12 +1,12 @@
 {
-  "name": "monster-hero-deepseek-runtime",
+  "name": "monster-hero-agent-runtime",
   "version": "0.11.0",
   "private": true,
   "type": "module",
   "main": "index.mjs",
   "scripts": {
     "start": "node index.mjs",
-    "test": "node --test deepseek-loop.test.mjs deepseek-behavior.test.mjs deepseek-provider.test.mjs deepseek-capabilities.test.mjs file-delete.test.mjs",
+    "test": "node --test agent-loop.test.mjs agent-behavior.test.mjs agent-provider.test.mjs agent-capabilities.test.mjs file-delete.test.mjs",
     "build": "node build.mjs"
   },
   "engines": {

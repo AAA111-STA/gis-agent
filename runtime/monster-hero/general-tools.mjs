@@ -1,4 +1,4 @@
-/** Monster Hero's portable tools registered through DeepSeek's execution pipeline. */
+/** Monster Hero's portable tools registered through the agent kernel's execution pipeline. */
 import {mkdir,readdir,stat,writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {getSystemTime} from '../host-tools/clock.mjs';
