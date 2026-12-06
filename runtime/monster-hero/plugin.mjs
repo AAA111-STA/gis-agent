@@ -157,7 +157,11 @@ export function apply(ctx) {
     if(value.type==='turn/end')run.reason=value.data.reason;
     if(value.type==='todo/write')event('plan_update',{plan:value.data.todos.map(item=>({step:item.content,status:item.status}))});
     if(value.type==='compaction/start')event('context_compacting',{automatic:value.data.turn!==null});
-    if(value.type==='compaction/end'){if(!value.data.error)lastUsage=undefined;event('context_compacted',{success:!value.data.error,error:value.data.error,context:contextState()});}
+    // These three failures mean the remaining history is already shorter than a summary: the fixed
+    // system prompt, tool schemas and the retained tail exceed the pressure threshold of a small
+    // context window. The turn continues, so report an actionable hint instead of a raw failure.
+    const cannotShrinkFurther=error=>{const text=typeof error==='string'?error:JSON.stringify(error??'');return /summary is not smaller than the shadowed content|no safe compaction range can reduce context below threshold|compaction still above threshold after/u.test(text);};
+    if(value.type==='compaction/end'){const error=value.data.error;if(!error)lastUsage=undefined;event('context_compacted',{success:!error,error,irreducible:Boolean(error)&&cannotShrinkFurther(error),context:contextState()});}
   });
   ctx.on('agent/error',({agent,error})=>{if(run&&agent===handle?.agent)run.error=error instanceof Error?error.message:String(error);});
   ctx.on('agent/inbox/claimed',({agent,message})=>{const item=queued.get(message.id);if(agent===handle?.agent&&item){queued.delete(message.id);event('queued_message_started',item);}});

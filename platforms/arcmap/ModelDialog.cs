@@ -145,7 +145,7 @@ namespace GisAgent.ArcMap
                 alias.Text = (string)value["profileName"] ?? ""; provider.Text = (string)value["provider"] ?? "custom";
                 modelId.Text = (string)value["modelId"]; url.Text = (string)value["baseUrl"] ?? ""; apiKey.Text = (string)value["apiKey"] ?? "";
                 protocol.SelectedItem = (string)value["api"] ?? "openai-completions";
-                context.Value = Math.Max(context.Minimum, Math.Min(context.Maximum, (int?)value["contextWindow"] ?? 32768));
+                context.Value = Math.Max(context.Minimum, Math.Min(context.Maximum, (int?)value["contextWindow"] ?? (source.SelectedIndex == 2 ? 32768 : 128000)));
                 tokens.Value = Math.Max(tokens.Minimum, Math.Min(tokens.Maximum, (int?)value["maxTokens"] ?? 4096));
                 thinking.SelectedIndex = Math.Max(0, Array.IndexOf(new[] { "auto", "none", "low", "medium", "high" }, (string)value["thinking"] ?? "auto"));
                 imageInput.SelectedIndex = value["supportsImages"]?.Type == JTokenType.Boolean ? (bool)value["supportsImages"] ? 1 : 2 : 0;
@@ -176,7 +176,9 @@ namespace GisAgent.ArcMap
             if (source.SelectedIndex == 2) { url.Text = preset.SelectedIndex == 0 ? "http://127.0.0.1:11434/v1" : "http://127.0.0.1:1234/v1"; apiKey.Clear(); if (preset.SelectedIndex == 0) protocol.SelectedItem = "ollama-chat";
                 // 本地模型恢复默认 32k 上下文；思考仍默认关闭以尽快出字。
                 if (preset.SelectedIndex == 0) { context.Value = 32768; thinking.SelectedIndex = 1; } }
-            else if (source.SelectedIndex == 0 && preset.SelectedIndex == 0) { url.Text = "https://dashscope.aliyuncs.com/compatible-mode/v1"; provider.Text = "alibaba"; }
+            // 云端与中转模型默认 128k：系统提示与 GIS 工具定义本身占用两万多 tokens，32k 窗口下压缩后仍高于阈值，会反复触发压缩。
+            else context.Value = 128000;
+            if (source.SelectedIndex == 0 && preset.SelectedIndex == 0) { url.Text = "https://dashscope.aliyuncs.com/compatible-mode/v1"; provider.Text = "alibaba"; }
             else if (source.SelectedIndex == 0 && preset.SelectedIndex == 1) { url.Text = "https://api.deepseek.com/v1"; provider.Text = "deepseek"; }
             else { url.Clear(); provider.Text = source.SelectedIndex == 1 ? "relay" : "custom"; }
             discovered.Clear(); modelId.Items.Clear(); modelId.Text = ""; search.Clear();

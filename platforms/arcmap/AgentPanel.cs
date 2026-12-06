@@ -1029,8 +1029,15 @@ namespace GisAgent.ArcMap
                         break;
                     case "context_compacting": transcript.SetCompacting(); break;
                     case "context_compacted":
-                        if ((bool?)message["success"] == false && (bool?)message["aborted"] != true && !string.IsNullOrEmpty((string)message["error"]))
-                            status.Text = "上下文压缩未完成：" + (string)message["error"];
+                        // irreducible：历史已压到比摘要还短，剩余的是系统提示、工具定义与保留的最近消息。
+                        // 内核会继续本轮，这不是故障；提示用户调大模型上下文即可避免反复触发。
+                        if ((bool?)message["success"] == false && (bool?)message["aborted"] != true)
+                        {
+                            if ((bool?)message["irreducible"] == true)
+                                status.Text = "上下文已压缩到可保留的最小范围，任务继续；当前模型的上下文长度偏小，建议在 设置 → 模型 中调大。";
+                            else if (!string.IsNullOrEmpty((string)message["error"]))
+                                status.Text = "上下文压缩未完成：" + (string)message["error"];
+                        }
                         transcript.SetTurnStatus("正在思考…"); break;
                     case "error":
                         FlushStreamText();
