@@ -298,11 +298,11 @@ The host owns the project, map and native GIS tools. The runtime owns the agent 
 
 ## Installation
 
-Installers are distributed separately and are **not committed to this repository**.
+Installers are published through [Releases](https://github.com/AAA111-STA/gis-agent/releases) and are **not committed to this repository**.
 
 For the current ArcMap 0.11.1 release:
 
-1. Obtain the `GISAgent-Setup-0.11.1.exe` package from the distribution channel.
+1. Get `GISAgent-Setup-0.11.1.exe` and its `.sha256` checksum file from the [v0.11.1 release page](https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1).
 2. Close ArcMap completely, including background processes.
 3. Run the installer. It checks Windows, ArcMap version, disk space and the matching plugin build.
 4. Open ArcMap and choose **Monster Hero GIS Agent** from the top menu.
@@ -315,6 +315,10 @@ For the current ArcMap 0.11.1 release:
 - Spatial Analyst license for raster tools that require it.
 
 The installer is per-user and does not require administrator rights.
+
+**Upgrade and uninstall**
+
+To upgrade, run the newer installer on top of the existing installation; model settings, API keys and sessions are kept. To uninstall, use Windows **Settings → Apps → Installed apps**, the **Uninstall Monster Hero GIS Agent** shortcut in the Start menu, or **Settings → Uninstall Monster Hero GIS Agent…** in the plugin panel.
 
 ---
 
@@ -402,6 +406,13 @@ tests/                  Runtime contract and GIS smoke tests
 - **DeepSeek cache metrics.** Prompt cache hit tokens and cache hit rate are shown in the conversation; input/output tokens use provider-reported usage.
 - **Installer robustness.** Fixed Windows PowerShell 5.1 failures when extracting or removing very long `node_modules` paths.
 - **Runtime stack.** Node 24.22.3, Monster Hero agent kernel (MIT upstream), isolated ArcPy worker and bundled raster environment.
+
+**2026-12-06 update (same version, installer replaced)**
+
+- **Visible network mode.** Connection errors now state the network mode actually in effect, so a configured but disabled proxy no longer shows up only as a closed connection.
+- **Tolerant startup.** The runtime startup deadline is raised from 20s to 90s; a runtime that exits during startup is reported immediately.
+- **In-plugin uninstall.** The plugin menu can uninstall the product directly, which is also registered in Windows Apps & features.
+- Local models no longer show cache-hit figures; the default context for local models is 32k.
 
 ---
 
