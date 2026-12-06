@@ -318,6 +318,21 @@ namespace MonsterHero.Setup
             File.WriteAllText(command, script, Encoding.Default);
             CreateShortcut(Path.Combine(programs, "卸载 Monster Hero GIS Agent.lnk"), command, folder,
                            "卸载 Monster Hero GIS Agent");
+            // 写入当前用户的卸载注册表项，让用户在 Windows“应用和功能”里直接看到卸载按钮。
+            using (var entry = Registry.CurrentUser.CreateSubKey(
+                       @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MonsterHeroGISAgent"))
+            {
+                if (entry != null)
+                {
+                    entry.SetValue("DisplayName", "Monster Hero GIS Agent");
+                    entry.SetValue("DisplayVersion", Program.Version);
+                    entry.SetValue("Publisher", "Monster Hero GIS Agent");
+                    entry.SetValue("InstallLocation", root);
+                    entry.SetValue("UninstallString", "\"" + command + "\"");
+                    entry.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                    entry.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+                }
+            }
         }
 
         /// <summary>通过 WScript.Shell 创建 .lnk，避免依赖额外的快捷方式库。</summary>

@@ -94,6 +94,8 @@ namespace GisAgent.ArcMap
         private bool receivingText;
         private bool gisExecuting;
         private bool runEnded;
+        // 模型切换因历史压缩失败后，在本轮结束时按当前模型重建会话上下文。
+        private bool pendingContextRebuild;
 
         internal AgentPanel(IApplication application, bool preview = false)
         {
@@ -1030,7 +1032,18 @@ namespace GisAgent.ArcMap
                         if ((bool?)message["success"] == false && (bool?)message["aborted"] != true && !string.IsNullOrEmpty((string)message["error"]))
                             status.Text = "上下文压缩未完成：" + (string)message["error"];
                         transcript.SetTurnStatus("正在思考…"); break;
-                    case "error": FlushStreamText(); DisplayError(new InvalidOperationException(ReadableRuntimeError((string)message["message"]))); break;
+                    case "error":
+                        FlushStreamText();
+                        var rawError = (string)message["message"];
+                        if (IsCompactionSwitchFailure(rawError))
+                        {
+                            // 切换模型前需要压缩历史；原模型不可用或摘要被截断时整轮都会失败。
+                            // 记下标记，待本轮结束后按当前模型重建会话，避免这个问题反复出现。
+                            pendingContextRebuild = true;
+                            status.Text = "模型切换失败：历史压缩未完成，正在按当前模型重建本对话的上下文…";
+                            break;
+                        }
+                        DisplayError(new InvalidOperationException(ReadableRuntimeError(rawError))); break;
                     case "run_end":
                         FlushStreamText(); ResetStreamFlush();
                         turnOutcome = new JObject { ["success"] = (bool?)message["success"] == true, ["aborted"] = (bool?)message["aborted"] == true };
@@ -1178,6 +1191,39 @@ namespace GisAgent.ArcMap
             turnOutcome = null;
             inferenceProgress = null;
             SetBusy(false);
+            if (pendingContextRebuild) _ = RebuildContextAfterCompactionFailure();
+        }
+
+        /// <summary>
+        /// 判断是否为模型切换时的历史压缩失败（可能来自原模型服务不可用，或摘要被输出上限截断）。
+        /// </summary>
+        private static bool IsCompactionSwitchFailure(string message) =>
+            !string.IsNullOrEmpty(message) && message.IndexOf("context compaction failed", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>
+        /// 按当前模型重建会话上下文。旧会话由其他模型创建，继续复用会在每轮触发模型切换与历史压缩，
+        /// 压缩失败时任务根本无法开始，因此改为用最近消息重建一个新会话。
+        /// </summary>
+        private async Task RebuildContextAfterCompactionFailure()
+        {
+            pendingContextRebuild = false;
+            try
+            {
+                conversation.Remove("agentSession");
+                conversation.Remove("piSession");
+                SaveConversation();
+                await EnsureRuntime();
+                await InitializeRuntime();
+                SaveConversation();
+                await SwitchToUi();
+                status.Text = "已按当前模型重建本对话的上下文；历史消息仍保留，可以重新发送刚才的任务。";
+            }
+            catch (Exception error)
+            {
+                await SwitchToUi();
+                DisplayError(error);
+                status.Text = "上下文重建失败，请新建对话后继续。";
+            }
         }
 
         private void Post(Action action)

@@ -61,6 +61,8 @@ if ($RemoveRuntime) {
         Remove-ItemProperty -LiteralPath 'HKCU:\Software\GISAgent\ArcMap' -Name 'DesktopVersion' -ErrorAction SilentlyContinue
     }
 }
+# 移除“应用和功能”里的卸载项，避免用户看到已失效的条目。
+Remove-Item -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MonsterHeroGISAgent' -Recurse -Force -ErrorAction SilentlyContinue
 Write-Output 'Removed GIS Agent for ArcMap. Model settings and research data were preserved.'
 if ([Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\Classes\gis-agent-arcmap', 'GISAgentOwner', $null) -eq $root) {
     Remove-Item -LiteralPath 'HKCU:\Software\Classes\gis-agent-arcmap' -Recurse -Force

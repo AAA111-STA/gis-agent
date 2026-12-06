@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -63,8 +65,34 @@ namespace GisAgent.ArcMap
                 MessageBox.Show(this, text, "Monster Hero GIS Agent 帮助", MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
             menu.Items.Add("关于", null, (_, e) => MessageBox.Show(this, ProductBrand.Name + " " + typeof(AgentPanel).Assembly.GetName().Version + "\nArcMap · Monster Hero Agent Loop 本地内核\n基于 DeepSeek Harness（MIT）二次开发\n外部智能体通过交互终端启动。", "关于Monster Hero GIS Agent"));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("卸载 Monster Hero GIS Agent…", null, (_, e) => UninstallProduct()).Enabled = !busy;
             if (show) ShowOwnedMenu(menu, settingsButton, true);
         }
+
+        /// <summary>
+        /// 从插件内卸载产品：先启动一个等待 ArcMap 退出的卸载进程，再关闭 ArcMap。
+        /// 卸载脚本会拒绝在 ArcMap 运行时执行，因此不能直接调用。
+        /// </summary>
+        private void UninstallProduct()
+        {
+            var script = Path.Combine(AgentSettings.Root, "uninstall", "Uninstall-ArcMap.ps1");
+            if (!File.Exists(script))
+            {
+                MessageBox.Show(this, "找不到卸载脚本，请在 Windows“设置 → 应用 → 已安装的应用”中卸载。", "卸载 Monster Hero GIS Agent", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            var answer = MessageBox.Show(this, "卸载会关闭 ArcMap，并移除插件与运行组件；模型配置、会话记录和科研数据会保留。\n\n请先保存当前工程。确定继续吗？", "卸载 Monster Hero GIS Agent", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes) return;
+            var command = Path.Combine(Path.GetTempPath(), "MonsterHero-uninstall-" + Guid.NewGuid().ToString("N") + ".cmd");
+            // 插件 DLL 在 ArcMap 运行期间被占用，必须等本进程退出后再让独立进程执行卸载。
+            File.WriteAllText(command, "@echo off\r\n:wait\r\ntasklist /fi \"imagename eq ArcMap.exe\" | find /i \"ArcMap.exe\" >nul\r\nif not errorlevel 1 (\r\n  timeout /t 2 /nobreak >nul\r\n  goto wait\r\n)\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -RemoveRuntime\r\n", Encoding.Default);
+            Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + command + "\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            PostMessage(Process.GetCurrentProcess().MainWindowHandle, 0x0010, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
         private static void ShowOwnedMenu(ContextMenuStrip menu, Control anchor, bool above = false)
         {
             menu.Show(anchor, above ? new Point(0, -menu.GetPreferredSize(Size.Empty).Height) : new Point(Math.Max(0, anchor.Width - menu.GetPreferredSize(Size.Empty).Width), anchor.Height + 3));

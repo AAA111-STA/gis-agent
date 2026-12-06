@@ -180,11 +180,9 @@ namespace GisAgent.ArcMap
             var outputText = approximate + FormatTokens(output);
             var loopStats = value["loopStats"] as JObject;
             var hitPctLive = (double?)loopStats?["cacheHitRatePct"];
-            var localModel = (bool?)value["local"] == true;
             var localCacheText = cachedVal > 0
                 ? " · 缓存命中 " + FormatTokens(cachedVal) + (hitPctLive.HasValue ? " (" + hitPctLive.Value.ToString("0.#") + "%)" : "")
-                : (hitPctLive.HasValue && hitPctLive.Value > 0 ? " · 缓存命中 " + hitPctLive.Value.ToString("0.#") + "%"
-                    : (localModel ? " · 缓存命中：未上报" : ""));
+                : (hitPctLive.HasValue && hitPctLive.Value > 0 ? " · 缓存命中 " + hitPctLive.Value.ToString("0.#") + "%" : "");
             if ((string)value["precision"] == "pending") turnMetrics.Text = "等待模型用量统计…";
             else if ((bool?)value["local"] == true) {
                 var speed = (double?)value["tokensPerSecond"];
@@ -210,7 +208,6 @@ namespace GisAgent.ArcMap
             var ctxAssumed = (bool?)context?["contextWindowAssumed"] == true;
             var detailTip = "流式统计中的“约”为估算；完成后优先使用服务返回的真实usage。" +
                 ((string)value["rateBasis"] == "ollama_eval_duration" ? "速度使用Ollama实际生成数量和生成计时，不含模型加载与预填充。" : "速度按模型请求耗时计算，包含首token等待，排除GIS工具耗时。") +
-                (localModel && cachedVal == 0 ? "\n本地模型接口只返回输入/输出 Token，不提供缓存命中数，因此缓存命中率无法计算。" : "") +
                 (loopRequests > 1 ? "\n本轮共发生 " + loopRequests + " 次模型请求往返（每次调用工具会重发当前上下文），界面输入/输出为各次请求累计值。"
                     + (compactionRequests > 0 ? "另有 " + compactionRequests + " 次上下文压缩请求。" : "") : "") +
                 (ctxTokens > 0 && ctxWindow > 0 ? "\n当前上下文窗口占用：" + ctxTokens.ToString("N0") + " / " + ctxWindow.ToString("N0") + " tokens (" + (ctxTokens * 100.0 / ctxWindow).ToString("0.1") + "%)。"

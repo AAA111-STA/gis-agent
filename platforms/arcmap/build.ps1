@@ -49,7 +49,8 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
     try {
         # Add-In 的 Target 版本必须与参考程序集一致，否则 ArcMap 会拒绝加载。
-        $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Config.xml') -Raw
+        # Config.xml 是无 BOM 的 UTF-8，Windows PowerShell 5 默认按 ANSI 读取会把中文和引号读坏，必须显式指定编码。
+        $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Config.xml') -Raw -Encoding UTF8
         $config = [regex]::Replace($config, '(<Target name="Desktop" version=")[^"]+(")', ('${1}' + $DesktopVersion + '${2}'))
         $configEntry = $zip.CreateEntry('Config.xml', [IO.Compression.CompressionLevel]::Optimal)
         $configStream = $configEntry.Open()

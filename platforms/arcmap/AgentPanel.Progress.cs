@@ -20,8 +20,8 @@ namespace GisAgent.ArcMap
             var seconds = elapsed < 60 ? elapsed + "秒" : elapsed / 60 + "分" + elapsed % 60 + "秒";
             var tokens = (long?)currentMetrics?["outputTokens"] ?? 0;
             var hitPct = (double?)currentMetrics?["loopStats"]?["cacheHitRatePct"];
-            var cache = hitPct.HasValue ? " · 缓存命中 " + hitPct.Value.ToString("0.#") + "%"
-                : ((bool?)currentMetrics?["local"] == true ? " · 缓存命中未上报" : "");
+            // 本地模型（Ollama）不返回缓存读取数，因此不显示缓存命中信息。
+            var cache = hitPct.HasValue ? " · 缓存命中 " + hitPct.Value.ToString("0.#") + "%" : "";
             var counts = tokens > 0 ? " · 本轮" + ((string)currentMetrics?["precision"] == "reported" ? "" : "约") + tokens.ToString("N0") + " tokens" : "";
             transcript.SetTurnStatus(caption + " · " + seconds + counts + cache);
         }
