@@ -302,7 +302,7 @@ Token 用量、缓存命中率、费用、工具调用、校验结果、错误�
 
 当前 ArcMap 0.11.1 版本：
 
-1. 从 [v0.11.1 发布页](https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1) 获取 `GISAgent-Setup-0.11.1.exe` 与同名的 `.sha256` 校验文件。
+1. 从 [v0.11.1 发布页](https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1) 获取 `GISAgent-Setup-0.11.1.exe`；可将其 SHA256 与发布页正文中的校验值核对。
 2. 完全退出 ArcMap，包括后台进程。
 3. 运行安装器。它会检查 Windows 版本、ArcMap 版本、磁盘空间，并选择匹配的插件构建。
 4. 打开 ArcMap，在顶部菜单选择 **Monster Hero GIS Agent**。

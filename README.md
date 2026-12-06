@@ -302,7 +302,7 @@ Installers are published through [Releases](https://github.com/AAA111-STA/gis-ag
 
 For the current ArcMap 0.11.1 release:
 
-1. Get `GISAgent-Setup-0.11.1.exe` and its `.sha256` checksum file from the [v0.11.1 release page](https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1).
+1. Get `GISAgent-Setup-0.11.1.exe` from the [v0.11.1 release page](https://github.com/AAA111-STA/gis-agent/releases/tag/v0.11.1); its SHA256 can be checked against the checksum in the release notes.
 2. Close ArcMap completely, including background processes.
 3. Run the installer. It checks Windows, ArcMap version, disk space and the matching plugin build.
 4. Open ArcMap and choose **Monster Hero GIS Agent** from the top menu.
