@@ -1295,9 +1295,27 @@ namespace GisAgent.ArcMap
         {
             Debug.WriteLine(error);
             if (closingPanel || IsDisposed || Disposing) return;
-            status.Text = error.Message;
-            hints.SetToolTip(status, error.Message);
-            if (state.Started) { Append("错误", error.Message); transcript.ScrollToBottom(); }
+            var message = WithNetworkHint(error.Message);
+            status.Text = message;
+            hints.SetToolTip(status, message);
+            if (state.Started) { Append("错误", message); transcript.ScrollToBottom(); }
+        }
+
+        /// <summary>
+        /// 模型服务连不上时，运行时只返回“连接中断”，不会说明当前走的是直连还是代理。
+        /// 把实际生效的网络方式补在末尾，避免“代理地址填了却没启用”被误判成服务商故障。
+        /// </summary>
+        private static string WithNetworkHint(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return message;
+            var looksNetwork = message.IndexOf("连接", StringComparison.Ordinal) >= 0
+                || message.IndexOf("网络", StringComparison.Ordinal) >= 0
+                || message.IndexOf("network", StringComparison.OrdinalIgnoreCase) >= 0
+                || message.IndexOf("ECONN", StringComparison.OrdinalIgnoreCase) >= 0;
+            var hint = NetworkSettings.CurrentDescription;
+            if (!looksNetwork || string.IsNullOrEmpty(hint)) return message;
+            if (message.IndexOf(hint, StringComparison.Ordinal) >= 0) return message;
+            return message + Environment.NewLine + hint;
         }
 
         /// <summary>

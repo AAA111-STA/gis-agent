@@ -19,6 +19,9 @@ namespace GisAgent.ArcMap
         private readonly object writeLock = new object();
         private bool disposed;
 
+        // 冷启动握手阈值。20 秒在慢速缓存盘或被杀毒实时扫描时会误判为超时。
+        private const int StartupTimeoutSeconds = 90;
+
         internal event Action<JObject> EventReceived;
         internal event Action Exited;
         internal bool Running => !disposed && !process.HasExited;
@@ -70,9 +73,33 @@ namespace GisAgent.ArcMap
 
         internal async Task WaitUntilReady()
         {
-            var message = await WithDeadline(ready.Task, "Monster Hero 运行组件启动超时。");
+            var message = await WaitReady(TimeSpan.FromSeconds(StartupTimeoutSeconds));
             if ((int?)message["protocolVersion"] != 1)
                 throw new InvalidOperationException("Monster Hero 运行组件的协议版本不兼容。");
+        }
+
+        /// <summary>
+        /// 冷启动要加载整套运行时。缓存目录位于慢速磁盘、或杀毒软件实时扫描 node_modules 时，
+        /// 首帧握手会明显晚于 20 秒；这里放宽阈值，并在运行组件中途退出时立即失败，
+        /// 避免把“崩溃”和“加载慢”都报成同一句“启动超时”。
+        /// </summary>
+        private async Task<JObject> WaitReady(TimeSpan timeout)
+        {
+            using (var clock = new System.Threading.CancellationTokenSource())
+            {
+                var deadline = Task.Delay(timeout, clock.Token);
+                if (await Task.WhenAny(ready.Task, deadline) == ready.Task)
+                {
+                    clock.Cancel();
+                    return await ready.Task;
+                }
+                if (process.HasExited)
+                    throw new IOException("Monster Hero 运行组件在启动过程中退出。" + NetworkSettings.CurrentDescription);
+                throw new TimeoutException(
+                    "Monster Hero 运行组件启动超时（已等待 " + (int)timeout.TotalSeconds + " 秒）。" +
+                    "首次启动、缓存目录在慢速磁盘、或杀毒软件实时扫描都会拖慢加载；可稍后重试，或把安装目录加入杀毒白名单。" +
+                    NetworkSettings.CurrentDescription);
+            }
         }
 
         internal async Task<JObject> Request(string type, JObject body = null, string id = null, int timeoutSeconds = 20)
