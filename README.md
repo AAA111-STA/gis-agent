@@ -1,62 +1,68 @@
 # Monster Hero GIS Agent for ArcMap
 
-ArcMap 内嵌的 GIS 智能体助手。用自然语言完成图层查找、数据质检、制图导出、空间分析等操作，工具调用与结果都显示在对话里，可追溯、可复核。
+An AI-native GIS assistant embedded in ArcMap. Describe what you need in natural language — find and load layers, run data quality checks, export maps, compute spatial statistics — and every tool call, parameter and result is recorded in the conversation for review.
 
-> 本仓库用于**发布安装包和用户手册**，不包含程序源码。下载请前往 [Releases](../../releases)。
+> This repository hosts **installers and the user guide only**. The application source code is not published. Download from [Releases](../../releases).
 
-## 功能概览
+## Features
 
-- 对话式 GIS 操作：查找/加载图层、属性查询、选区统计、导出地图
-- 数据质检与栅格分析：批量检查、统计汇总、结果图表
-- 可复核的执行过程：每一步工具调用、参数与输出都有记录
-- 多模型支持：本地 Ollama（如 qwen3）或任意 OpenAI 兼容接口
-- 内嵌工作区：资料库、标签页、输出结果与来源管理
+- Conversational GIS: layer discovery and loading, attribute queries, selection statistics, map export
+- Data quality checks and raster analysis with charts and summaries
+- Auditable execution: every tool call, parameter and output is logged in the chat
+- Flexible models: local Ollama (e.g. qwen3) or any OpenAI-compatible endpoint
+- Built-in workspace: library, tabs, output artifacts and sources
 
-## 系统要求
+## Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 操作系统 | Windows 10 1809 及以上 / Windows 11（x64） |
-| GIS 平台 | ArcMap 10.8 / 10.8.1 / 10.8.2 |
-| 磁盘空间 | 安装约需 1.5 GB，另需 2 GB 可用空间 |
-| 模型 | 本地 Ollama，或云端/中转站的 OpenAI 兼容接口 |
+| OS | Windows 10 1809+ / Windows 11 (x64) |
+| GIS | ArcMap 10.8 / 10.8.1 / 10.8.2 |
+| Disk | About 1.5 GB installed, plus 2 GB free space |
+| Model | Local Ollama, or a cloud/relay OpenAI-compatible endpoint |
 
-无需管理员权限，安装到当前 Windows 用户下，不影响 ArcGIS 自身安装目录。
+No administrator rights required. The product installs per Windows user and never modifies the ArcGIS installation directory.
 
-## 下载与安装
+## Download and install
 
-1. 打开 [Releases](../../releases) 页面，下载最新版本的 `GISAgent-Setup-x.y.z.exe`。
-2. 完全退出 ArcMap，双击安装包，按向导完成安装。
-3. 打开 ArcMap，顶部菜单选择 **Monster Hero GIS Agent** 即可使用。
-4. 首次使用请在面板左下角 **设置 → 模型** 中配置模型服务。
+1. Open [Releases](../../releases) and download the latest `GISAgent-Setup-x.y.z.exe`.
+2. Close ArcMap completely, then run the installer and follow the wizard.
+3. Start ArcMap and choose **Monster Hero GIS Agent** from the top menu.
+4. On first use, configure a model under **Settings → Model** in the panel.
 
-安装包的 SHA256 校验值随每个版本一起发布，可在下载页核对。
+Each release ships a SHA256 checksum for the installer. Upgrading in place keeps your model settings, conversations and project data.
 
-## 用户手册
+## User guide
 
-- 每个 Release 附带中文用户手册 PDF（安装、模型配置、功能使用、常见问题）。
-- 覆盖安装会保留模型配置、会话记录和项目数据。
+- Every release includes the Chinese user guide PDF: installation, model configuration, feature walkthrough and FAQ.
 
-## 卸载
+## Uninstall
 
-任选一种：
+Any of the following:
 
-1. Windows **设置 → 应用 → 已安装的应用** → **Monster Hero GIS Agent** → 卸载
-2. 开始菜单 → **Monster Hero GIS Agent** → **卸载 Monster Hero GIS Agent**
-3. 插件内左下角 **设置 → 卸载 Monster Hero GIS Agent…**
+1. Windows **Settings → Apps → Installed apps** → **Monster Hero GIS Agent** → Uninstall
+2. Start menu → **Monster Hero GIS Agent** → **Uninstall Monster Hero GIS Agent**
+3. In the panel: **Settings → Uninstall Monster Hero GIS Agent…**
 
-卸载会移除插件、运行组件与栅格依赖，保留模型配置和业务数据。
+Uninstalling removes the add-in, runtime and raster dependencies, while keeping model settings and business data.
 
-## 版本与反馈
+## Version and feedback
 
-- 当前版本：**1.0.0**
-- 本产品基于 DeepSeek Harness（MIT 许可）二次开发，第三方许可与声明随安装包提供。
-- 使用问题或建议请在本仓库提交 [Issue](../../issues)。
+- Current version: **1.0.0**
+- Built on DeepSeek Harness (MIT). Third-party notices ship with the installer.
+- Questions and suggestions: open an [Issue](../../issues).
 
 ---
 
-# Monster Hero GIS Agent for ArcMap (English)
+# 简体中文
 
-A GIS agent embedded in ArcMap: run layer lookup, data quality checks, cartography exports and spatial analysis in natural language, with every tool call and result recorded for review.
+ArcMap 内嵌的 GIS 智能体助手。用自然语言完成图层查找、数据质检、制图导出、空间分析等操作，工具调用与结果都显示在对话里，可追溯、可复核。
 
-This repository hosts **installers and the user guide only**; source code is not published. Download the latest installer from [Releases](../../releases). Requires ArcMap 10.8.x on Windows 10 1809+ / Windows 11 (x64). Configuration supports local Ollama or any OpenAI-compatible endpoint. This product is built on DeepSeek Harness (MIT).
+本仓库用于**发布安装包和用户手册**，不包含程序源码。请前往 [Releases](../../releases) 下载最新版 `GISAgent-Setup-x.y.z.exe`。
+
+- 系统要求：Windows 10 1809+ / Windows 11（x64），ArcMap 10.8 / 10.8.1 / 10.8.2
+- 安装无需管理员权限，不影响 ArcGIS 自身安装目录
+- 首次使用请在面板左下角 **设置 → 模型** 配置本地 Ollama 或 OpenAI 兼容接口
+- 卸载：Windows 应用列表、开始菜单，或插件内 **设置 → 卸载 Monster Hero GIS Agent…**
+
+当前版本 **1.0.0**，基于 DeepSeek Harness（MIT）二次开发。
